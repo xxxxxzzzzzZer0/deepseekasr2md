@@ -1,0 +1,3943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>音频转文字 · DeepSeek ASR</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:#f6f7f9; --panel:#fff; --panel2:#f0f2f5; --fg:#1c2024; --muted:#5f6b76;
+  --line:#d8dde3; --accent:#1f6feb; --accent-fg:#fff; --ok:#1a7f37; --warn:#9a6700;
+  --err:#b42318; --bar:#1f6feb; --shadow:0 1px 3px rgba(0,0,0,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a; --panel:#1b1f23; --panel2:#22272c; --fg:#e6e9ec; --muted:#98a3ad;
+    --line:#333b43; --accent:#4c8dff; --accent-fg:#0b1220; --ok:#4ac26b; --warn:#d29922;
+    --err:#ff7b72; --bar:#4c8dff; --shadow:0 1px 3px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg); color:var(--fg);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  padding:0 0 24px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hbar{display:flex;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
+.brand{font-weight:700;font-size:15px;letter-spacing:.2px}
+.brand .sub{font-weight:500;color:var(--muted)}
+.hbtns{margin-left:auto;display:flex;gap:8px;align-items:center}
+button{font:inherit; color:var(--fg); background:var(--panel2); border:1px solid var(--line);
+  border-radius:6px; padding:5px 11px; cursor:pointer; line-height:1.3}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+button.ghost{background:transparent}
+button.icon{padding:3px 8px;font-size:13px}
+input[type=text],input[type=password],input[type=number],input[type=url],textarea{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);
+  border-radius:6px;padding:5px 8px;min-width:0}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.privacy{font-size:12.5px;color:var(--muted);padding:0 0 8px}
+.privacy b{color:var(--fg);font-weight:600}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0;box-shadow:var(--shadow)}
+.keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.keyrow label{font-weight:600;min-width:64px}
+#keySlot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#keyMask{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--panel2);
+  border:1px dashed var(--line);border-radius:6px;padding:4px 9px;min-height:30px;display:inline-flex;align-items:center}
+#keyState{font-size:12.5px;color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px;vertical-align:1px}
+.dot.ok{background:var(--ok)}
+#settingsPanel{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 16px;align-items:center}
+.field{display:flex;align-items:center;gap:8px}
+.field>span{min-width:88px;color:var(--muted);font-size:13px}
+.field input[type=text],.field input[type=url],.field input[type=number]{flex:1}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.chk input{width:15px;height:15px;accent-color:var(--accent)}
+#dropZone{border:2px dashed var(--line);border-radius:10px;padding:22px 14px;text-align:center;
+  background:var(--panel);transition:border-color .15s,background .15s}
+#dropZone.hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+#dropZone .dzTitle{font-size:15px;font-weight:600;margin-bottom:4px}
+#dropZone .dzHint{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+#dropZone .dzBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.hidden{display:none !important}
+.tblWrap{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{position:sticky;top:0;background:var(--panel2);text-align:left;font-weight:600;
+  padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+td.num{color:var(--muted);width:32px}
+td.fname{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.acts{white-space:nowrap;text-align:right}
+td.acts button{margin-left:2px}
+.badge{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.badge.err{color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,var(--line))}
+.badge.run{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.pbar{height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px;min-width:70px}
+.pbar>i{display:block;height:100%;background:var(--bar);width:0;transition:width .2s}
+.ptxt{font-size:11.5px;color:var(--muted)}
+.controls{display:grid;grid-template-columns:1fr;gap:10px}
+.ctlrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ctlrow .note{font-size:12.5px;color:var(--muted)}
+.ctlrow .grow{flex:1;min-width:200px}
+.ctlrow .grow input{width:100%}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+details#previewWrap{border:1px solid var(--line);border-radius:8px;background:var(--panel2);margin-top:10px}
+details#previewWrap>summary{cursor:pointer;padding:7px 10px;font-weight:600;font-size:13px;list-style:none}
+details#previewWrap>summary::-webkit-details-marker{display:none}
+#previewBox{width:100%;min-height:220px;border:none;border-top:1px solid var(--line);
+  border-radius:0 0 8px 8px;background:var(--panel);padding:10px;resize:vertical;
+  font-family:ui-monospace,SFMono-Regular,Consolas,"Microsoft YaHei",monospace;font-size:12.5px}
+#logCard{margin-bottom:0}
+.loghead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.loghead h2{font-size:13px;margin:0;font-weight:600}
+.loghead button{margin-left:auto}
+#logList{font-family:ui-monospace,SFMono-Regular,Consolas,"Microsoft YaHei",monospace;font-size:12px;
+  max-height:210px;overflow:auto;background:var(--panel2);border:1px solid var(--line);
+  border-radius:6px;padding:8px}
+#logList .ln{white-space:pre-wrap;word-break:break-all;padding:1px 0}
+#logList .ln.warn{color:var(--warn)}
+#logList .ln.err{color:var(--err)}
+#logList .ln .t{color:var(--muted);margin-right:6px}
+#logList .ln.empty{color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:60;
+  background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:13px;
+  box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:90vw;display:none}
+#toast.show{display:block}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);
+  padding:0;max-width:min(760px,92vw);width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.42)}
+.dlgHead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dlgHead h3{margin:0;font-size:14px}
+.dlgHead button{margin-left:auto}
+.dlgBody{padding:12px 14px}
+#jsonBody{width:100%;min-height:240px;resize:vertical;background:var(--panel2);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+.helpBody{font-size:13.5px;line-height:1.7;max-height:65vh;overflow:auto}
+.helpBody h4{margin:12px 0 4px;font-size:13px}
+.helpBody ul{margin:4px 0;padding-left:20px}
+.helpBody code{background:var(--panel2);padding:0 4px;border-radius:3px;font-size:12px}
+#mockPanel{margin:12px 0;border:2px solid var(--warn);border-radius:10px;overflow:hidden;background:var(--panel)}
+#mockPanel h2{margin:0;padding:8px 12px;font-size:14px;background:color-mix(in srgb,var(--warn) 16%,var(--panel))}
+#mockPanel table{font-size:12.5px}
+#mockPanel td{padding:3px 8px;border-bottom:1px solid var(--line)}
+#mockPanel .pass{color:var(--ok)}
+#mockPanel .fail{color:var(--err);font-weight:600}
+#mockSummary{padding:8px 12px;font-weight:700;font-family:ui-monospace,Consolas,monospace}
+@media (max-width:640px){.brand{font-size:14px}
+  td.fname{max-width:140px}
+  .field>span{min-width:70px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hbar">
+    <div class="brand"><span data-i18n="app.title">音频转文字</span> <span class="sub">· DeepSeek ASR</span></div>
+    <div class="hbtns">
+      <button id="btnLang" type="button" data-i18n="lang.button" data-i18n-aria="lang.aria" aria-label="Switch to English">EN</button>
+      <button id="btnSettings" type="button" data-i18n="btn.settings" aria-expanded="false">设置</button>
+      <button id="btnHelp" type="button" data-i18n="btn.help">说明</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="privacy" id="privacyNote"></div>
+
+  <section class="card">
+    <div class="keyrow">
+      <label for="keyInput" data-i18n="key.label">API Key</label>
+      <div id="keySlot">
+        <input id="keyInput" type="password" autocomplete="off" spellcheck="false"
+               data-i18n-ph="key.placeholder" placeholder="粘贴 API Key（仅存于内存）" style="width:320px;max-width:60vw">
+        <button id="btnKeyConfirm" type="button" class="primary" data-i18n="key.confirm">确认</button>
+        <span id="keyMask" class="hidden"></span>
+        <button id="btnKeyShow" type="button" class="icon hidden" data-i18n="key.show3">显示 3 秒</button>
+        <button id="btnKeyChange" type="button" class="icon hidden" data-i18n="key.change">更换</button>
+      </div>
+      <span id="keyState"><span class="dot"></span><span id="keyStateTxt" data-i18n="key.unset">未配置</span></span>
+    </div>
+    <div id="settingsPanel" class="hidden">
+      <div class="grid">
+        <label class="field"><span data-i18n="settings.baseUrl">接口地址</span>
+          <input id="setBaseUrl" type="url" spellcheck="false"></label>
+        <label class="field"><span data-i18n="settings.concurrency">并发数</span>
+          <input id="setConcurrency" type="number" min="1" max="10" step="1"></label>
+        <label class="field"><span data-i18n="settings.price">单价（元/小时）</span>
+          <input id="setPrice" type="number" min="0" step="0.01"></label>
+        <label class="chk"><input id="setSilence" type="checkbox"> <span data-i18n="settings.silence">静音切片</span></label>
+        <label class="chk"><input id="setProtect" type="checkbox"> <span data-i18n="settings.protect">保护原文格式</span></label>
+        <label class="chk"><input id="setMeta" type="checkbox"> <span data-i18n="settings.meta">写入元信息</span></label>
+        <label class="chk"><input id="setBom" type="checkbox"> <span data-i18n="settings.bom">UTF-8 BOM</span></label>
+      </div>
+      <div class="ctlrow" style="margin-top:10px">
+        <span id="persistNote" class="note"></span>
+        <button id="btnSettingsClose" type="button" class="ghost" style="margin-left:auto" data-i18n="btn.close">关闭</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="dropZone">
+    <div class="dzTitle" data-i18n="drop.title">拖入 wav / mp3 / m4a / ogg / flac 等音频文件</div>
+    <div class="dzHint" data-i18n="drop.hint">多个文件与整个文件夹均可；amr / wma / 3gp 需先转码</div>
+    <div class="dzHint" style="font-size:11.5px" data-i18n="drop.dirPrivacy">所选目录下的文件名对页面可见（仅本地读取，未选中项不上传）</div>
+    <div class="dzBtns">
+      <button id="btnPickFiles" type="button" class="primary" data-i18n="drop.pickFiles">选择文件</button>
+      <button id="btnPickDir" type="button" data-i18n="drop.pickDir">选择文件夹</button>
+    </div>
+    <input id="fileInput" type="file" multiple accept=".wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.webm,audio/*" class="hidden">
+    <input id="dirInput" type="file" webkitdirectory multiple class="hidden">
+  </div>
+
+  <div class="tblWrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="th.index">#</th>
+          <th data-i18n="th.file">文件名</th>
+          <th data-i18n="th.size">大小</th>
+          <th data-i18n="th.duration">时长</th>
+          <th data-i18n="th.process">处理</th>
+          <th data-i18n="th.status">状态</th>
+          <th data-i18n="th.actions" style="text-align:right">操作</th>
+        </tr>
+      </thead>
+      <tbody id="fileRows"></tbody>
+    </table>
+  </div>
+
+  <section class="card controls">
+    <div class="ctlrow">
+      <span class="note" id="langNote" data-i18n="langNote">语种 自动识别 21 种（接口无参数）</span>
+      <span class="note" id="concNote"></span>
+    </div>
+    <div class="ctlrow">
+      <span class="note" data-i18n="output.label">输出文件名</span>
+      <span class="grow"><input id="outputName" type="text" data-i18n-ph="output.ph" placeholder="留空自动命名" spellcheck="false"></span>
+    </div>
+    <div class="actions">
+      <button id="btnStart" type="button" class="primary" disabled data-i18n="btn.start">开始转写</button>
+      <button id="btnCancel" type="button" disabled data-i18n="btn.cancel">取消</button>
+      <button id="btnPreview" type="button" data-i18n="btn.preview">预览</button>
+      <button id="btnSave" type="button" disabled data-i18n="btn.save">保存 md</button>
+      <button id="btnCopy" type="button" disabled data-i18n="btn.copy">复制</button>
+    </div>
+    <details id="previewWrap">
+      <summary data-i18n="btn.preview">预览</summary>
+      <textarea id="previewBox" readonly spellcheck="false"></textarea>
+    </details>
+  </section>
+
+  <section class="card" id="logCard">
+    <div class="loghead">
+      <h2 data-i18n="log.title">日志（已脱敏）</h2>
+      <button id="btnClearLog" type="button" class="icon" data-i18n="log.clear">清空</button>
+    </div>
+    <div id="logList"></div>
+  </section>
+</div>
+
+<dialog id="jsonDialog">
+  <div class="dlgHead">
+    <h3 data-i18n="json.title">原始 JSON（已脱敏）</h3>
+    <button id="btnJsonClose" type="button" data-i18n="btn.close">关闭</button>
+  </div>
+  <div class="dlgBody"><textarea id="jsonBody" readonly spellcheck="false"></textarea></div>
+</dialog>
+
+<dialog id="helpDialog">
+  <div class="dlgHead">
+    <h3 data-i18n="help.title">说明</h3>
+    <button id="btnHelpClose" type="button" data-i18n="btn.close">关闭</button>
+  </div>
+  <div class="dlgBody helpBody" id="helpBody"></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ① 配置与常量（硬参数唯一来源，禁止在其它模块重复硬编码） */
+var CONFIG = {
+  SAMPLE_RATE: 16000,
+  BYTES_PER_SEC: 32000,
+  BLOCK_ALIGN: 2,
+  BITS_PER_SAMPLE: 16,
+  LIMIT_BYTES: 8388608,
+  MAX_SEG_BYTES: 3776000,        /* 118 s 的 PCM 字节数；WAV 头 44 B 另计 */
+  MAX_SEG_WAV_BYTES: 3776044,    /* MAX_SEG_BYTES + 44 B 头（断言用上界） */
+  WAV_HEADER_BYTES: 44,
+  OFFICIAL_MAX: 120,
+  TARGET: 110,
+  HARD_MAX: 118,
+  SEG_MIN: 60,
+  MAX_DURATION: 10800,           /* 180 min */
+  MAX_FILE_SIZE: 524288000,      /* 500 MB */
+  CONNECT_TIMEOUT: 30000,
+  SEGMENT_TOTAL: 180000,
+  FRAME_MS: 25,
+  HOP_MS: 10,
+  THR_PCTL: 10,
+  THR_OFFSET: 8,
+  THR_MIN: -60,
+  THR_MAX: -25,
+  SMOOTH_FRAMES: 9,
+  SILENCE_MS: 200,
+  ALIGN_MS: 5,
+  FADE_MS: 5,
+  OVERLAP_S: 0.2,
+  RETRY_DELAYS: [1000, 2000, 4000],
+  MAX_ATTEMPTS: 4,
+  DEDUP_MIN: 6,
+  WRAP_WIDTH: 200,
+  DEFAULT_ENDPOINT: 'https://api.deepseek.com/v1/tools/asr',
+  DEFAULT_PRICE: 0.39,
+  DEFAULT_CONCURRENCY: 4,
+  SETTINGS_KEY: ['dsasr', 'settings', 'v1'].join('.'),
+  MOCK: /[?&]mock=1(?:&|$)/.test(location.search)
+};
+
+/* 可解码白名单（按扩展名判定，amr/wma/3gp 明确拒绝） */
+var DECODABLE_EXT = ['wav', 'mp3', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'webm'];
+
+/* ---------- 设置持久化（key 绝不入盘；非敏感设置 try/catch + 内存兜底） ---------- */
+var Config = (function () {
+  var defaults = {
+    baseUrl: CONFIG.DEFAULT_ENDPOINT,
+    concurrency: CONFIG.DEFAULT_CONCURRENCY,
+    unitPrice: CONFIG.DEFAULT_PRICE,
+    silenceSlice: true,
+    protectFormat: true,
+    meta: true,
+    bom: false,
+    uiLang: 'zh'
+  };
+  var mem = null;
+  var storageObj = undefined;   /* undefined=未探测；null=不可用 */
+  var persistOk = true;
+
+  function storage() {
+    if (storageObj !== undefined) return storageObj;
+    try {
+      var s = window.localStorage;
+      s.setItem('__dsasr_probe__', '1');
+      s.removeItem('__dsasr_probe__');
+      storageObj = s;
+    } catch (e) {
+      storageObj = null;
+    }
+    return storageObj;
+  }
+  function clampNum(v, lo, hi, dflt) {
+    v = Number(v);
+    if (!isFinite(v)) return dflt;
+    return Math.min(hi, Math.max(lo, v));
+  }
+  function normalize(o) {
+    o = o || {};
+    var out = {};
+    out.baseUrl = (typeof o.baseUrl === 'string' && o.baseUrl.trim()) ? o.baseUrl.trim() : defaults.baseUrl;
+    out.concurrency = Math.round(clampNum(o.concurrency, 1, 10, defaults.concurrency));
+    out.unitPrice = clampNum(o.unitPrice, 0, 1000, defaults.unitPrice);
+    out.silenceSlice = o.silenceSlice !== false;
+    out.protectFormat = o.protectFormat !== false;
+    out.meta = o.meta !== false;
+    out.bom = o.bom === true;
+    out.uiLang = (o.uiLang === 'en' || o.uiLang === 'zh') ? o.uiLang : 'zh';
+    return out;
+  }
+  function load() {
+    if (mem) return mem;
+    try {
+      var s = storage();
+      if (!s) persistOk = false;              /* R7: 存储不可用时不得误报已保存 */
+      var raw = s ? s.getItem(CONFIG.SETTINGS_KEY) : null;
+      if (raw) mem = normalize(JSON.parse(raw));
+      else mem = normalize(defaults);
+    } catch (e) {
+      persistOk = false;
+      mem = normalize(defaults);
+    }
+    return mem;
+  }
+  function write() {
+    try {
+      var s = storage();
+      if (!s) { persistOk = false; return false; }
+      s.setItem(CONFIG.SETTINGS_KEY, JSON.stringify(mem));
+      persistOk = true;
+      return true;
+    } catch (e) {
+      persistOk = false;
+      return false;
+    }
+  }
+  function update(patch) {
+    mem = normalize(Object.assign({}, load(), patch || {}));
+    write();
+    return mem;                                /* R10: 返回保存后的设置对象 */
+  }
+  return {
+    /* §7.2 契约名 */
+    CONFIG: CONFIG,                            /* R10: 与硬参数同一对象 */
+    loadSettings: function () { return load(); },
+    saveSettings: function (patch) { return update(patch); },
+    get: function () { return load(); },
+    update: update,
+    reload: function () { mem = null; persistOk = true; return load(); },
+    isPersistOk: function () { return persistOk; },
+    setStorage: function (s) { storageObj = s; },        /* 仅测试桩使用 */
+  };
+})();
+
+/* ⑦ 词典与切换（零外链；所有文案单一来源） */
+var I18N = (function () {
+  var DICT = {
+    zh: {
+'app.title': '音频转文字',
+'app.docTitle': '音频转文字 · DeepSeek ASR',
+'lang.button': 'EN',
+'lang.aria': 'Switch to English',
+'btn.settings': '设置',
+'btn.help': '说明',
+'btn.close': '关闭',
+'privacy.note': '音频将上传至 {host}；API Key 仅存于本页内存，不写入磁盘。请在受信设备上使用。',
+'key.label': 'API Key',
+'key.placeholder': '粘贴 API Key（仅存于内存）',
+'key.confirm': '确认',
+'key.change': '更换',
+'key.show3': '显示 3 秒',
+'key.masked': '已配置 ····{last4}（{len} 字符）',
+'key.unset': '未配置',
+'key.ready': '就绪',
+'key.cleaned': 'API Key 已清理空白与不可见字符',
+'key.bearer': '已移除误带的 Bearer 前缀',
+'key.formatWarn': 'Key 格式异常，以服务端校验为准',
+'settings.baseUrl': '接口地址',
+'settings.concurrency': '并发数（1–10）',
+'settings.price': '单价（元/小时）',
+'settings.silence': '静音切片',
+'settings.protect': '保护原文格式',
+'settings.meta': '写入元信息',
+'settings.bom': 'UTF-8 BOM（兼容旧版记事本）',
+'settings.persistOk': '非敏感设置已保存在本机浏览器；API Key 不落盘。',
+'settings.persistFail': '浏览器禁止本地存储，设置仅在本次页面有效。',
+'drop.title': '拖入 wav / mp3 / m4a / ogg / flac 等音频文件',
+'drop.hint': '支持多选与整个文件夹；amr / wma / 3gp 需先转码为 mp3/wav',
+'drop.pickFiles': '选择文件',
+'drop.pickDir': '选择文件夹',
+'th.index': '#',
+'th.file': '文件名',
+'th.size': '大小',
+'th.duration': '时长',
+'th.process': '处理',
+'th.status': '状态',
+'th.actions': '操作',
+'langNote': '语种 自动识别 21 种（接口无参数）',
+'concNote': '并发 {n}（设置中可调 1–10）',
+'output.label': '输出文件名',
+'output.ph': '留空自动命名',
+'btn.start': '开始转写',
+'btn.cancel': '取消',
+'btn.preview': '预览',
+'btn.save': '保存 md',
+'btn.copy': '复制',
+'log.title': '日志（已脱敏）',
+'log.clear': '清空',
+'log.empty': '（暂无日志）',
+'table.empty': '尚未选择文件',
+'drop.dirPrivacy': '所选目录下的文件名对页面可见（仅本地读取，未选中项不上传）',
+'log.memoryWarn': '预计内存约 {mb} MB（音频 {dur}），长任务建议保持页面前台或先切分',
+'json.title': '原始 JSON（已脱敏）',
+'help.title': '说明',
+'proc.none': '—',
+'proc.conv': '转 16 kHz 单声道 → {n} 段',
+'proc.analyzing': '分析中…',
+'status.queued': '排队',
+'status.analyzing': '分析中',
+'status.running': '进行中 {pct}%',
+'status.success': '完成',
+'status.successTime': '完成 {sec} s',
+'status.partial': '部分失败',
+'status.partialWithMissing': '部分失败（缺段 {list}）',
+'status.failed': '失败',
+'status.canceled': '已取消',
+'status.unsupported': '不支持',
+'act.retry': '重试',
+'act.json': 'JSON',
+'act.remove': '移除',
+'act.removeBusy': '运行中不可移除',
+'row.empty': '未识别到有效语音',
+'log.joiner': '，',
+'log.ready': '页面就绪，等待配置 API Key',
+'log.keySet': 'API Key 已配置（仅存内存，仅显示后 4 位）',
+'log.keyCleared': 'API Key 已清除',
+'log.lang': '界面语言已切换为 {lang}',
+'log.loadedHead': '已加载 {n} 个文件',
+'log.loadedTotal': '合计 {size}',
+'log.dup': '已忽略重复文件：{name}',
+'log.unsupported': '不支持的文件：{name}（请先转为 MP3/WAV）',
+'log.start': '开始转写：{n} 个文件，并发 {c}',
+'log.analyze': '{name}：时长 {dur}，切 {n} 段',
+'log.segBytes': '段 {i}：{bytes} B',
+'log.segDone': '段 {i}/{n} 完成 · {ms} ms · {rid}',
+'log.segRetry': '段 {i} 第 {k} 次重试（{why}），{delay} s 后',
+'log.segFail': '段 {i} 失败：{why}',
+'log.segEmpty': '段 {i} 未识别到有效语音，计费 {sec} s',
+'log.fileDone': '{name}：{status}，耗时 {sec} s',
+'log.canceled': '已取消：完成 {done}/{total} 段，已完成结果保留',
+'log.retryFile': '重试 {name} 的失败段',
+'log.removed': '已移除 {name}',
+'log.exported': '已导出 {name}（{mode}）',
+'log.copied': '已复制 md 到剪贴板',
+'log.copyFail': '复制失败，请手动选择预览区文本',
+'log.summary': '合计 {n} 段，计费 {sec} s，费用约 ¥{cost}',
+'log.settings': '设置已更新',
+'log.error': '错误：{msg}',
+'export.picker': '另存为',
+'export.download': '浏览器下载',
+'toast.needKey': '请先配置 API Key',
+'toast.needFiles': '请先选择音频文件',
+'toast.exportOk': '已保存 {name}',
+'toast.exportFallback': '已保存到浏览器下载文件夹',
+'toast.exportCancel': '已取消保存，内容仍在预览区',
+'toast.copyOk': '已复制到剪贴板',
+'toast.copyFail': '复制失败，请手动选择文本',
+'toast.noPreview': '暂无可预览内容',
+'toast.canceled': '已取消，已完成结果保留',
+'toast.useRetry': '已取消的文件请用该行「重试」继续（已完成段不重复计费）',
+'toast.nothingToDo': '没有待转写文件（已完成的可用行内「重试」或移除）',
+'toast.saveError': '保存失败，请改用「预览」后手动复制',
+'toast.lang': '语言已切换',
+'err.unsupported': '{ext} 文件浏览器无法解码，请先转为 MP3/WAV',
+'err.fileSize': '文件 {size} 超过 500 MB，请先切分',
+'err.durationLimit': '音频时长 {dur} 超过 180 分钟，请先切分',
+'err.decoding': '浏览器无法解码该文件，请先转为 MP3/WAV',
+'err.http400': '音频格式不被接受（400）',
+'err.http401': 'API Key 无效或无权限（401）',
+'err.http402': '账户余额不足（402）',
+'err.http403': '请求被拒绝（403）',
+'err.http404': '接口地址不存在（404）',
+'err.http408': '上传未在 10 分钟内完成，请检查上行带宽（408）',
+'err.http413': '单段超过 8 MiB（{bytes} B），已记入日志（413）',
+'err.http429': '请求过多，稍后重试（429）',
+'err.http503': '服务繁忙，请稍后重试（503）',
+'err.http504': '该段识别超时，可尝试缩短段长（504）',
+'err.http5xx': '服务端异常（{status}）',
+'err.network': '网络请求失败，请检查代理/防火墙（中间设备可能拦截了 multipart）',
+'err.timeout': '请求超时，请检查网络',
+'err.badResponse': '服务端响应异常（非 JSON）',
+'err.aborted': '已取消',
+'err.memory': '文件过大，内存不足，建议先切分',
+'err.segmentHuge': '单段超过 8 MiB（{bytes} B），已拦下未发送',
+'err.httpOther': '请求失败（{status}）',
+'err.unknown': '未知错误',
+'md.title': '语音转写记录',
+'md.generated': '生成时间：{v}',
+'md.endpoint': '接口：DeepSeek ASR（POST /v1/tools/asr）',
+'md.language': '语种：自动识别',
+'md.files': '文件：{n} 个（成功 {ok} / 失败 {bad}）',
+'md.total': '音频总时长：{dur}',
+'md.cost': '预估费用：约 ¥{v}（¥{price}/小时，以账单为准）',
+'md.costEst': '含估算',
+'md.costOverlap': '含重叠，略高于录音时长',
+'md.size': '大小：{v}',
+'md.duration': '时长：{v}',
+'md.processing': '处理：{v}',
+'md.status': '状态：{v}',
+'md.elapsed': '耗时：{v}',
+'md.convertedSeg': '转 16 kHz 单声道 → 切 {n} 段',
+'md.success': '成功',
+'md.partial': '部分失败',
+'md.canceled': '已取消',
+'md.failed': '失败',
+'md.missing': '（缺失段 {list}）',
+'md.notTranscribed': '该文件未转写',
+'md.incomplete': '该文件不完整（缺失段 {list}），转写可能被截断',
+'md.didNotFinish': '该文件未完成：已取消',
+'name.suffix': '_转写',
+'name.multi': '转写记录',
+'name.none': '转写记录',
+'help.intro': '把浏览器能解码的音频转为 16 kHz 单声道 WAV，按 110 秒左右切片后逐段调用 DeepSeek 语音识别接口，最后合并导出为一个 Markdown 文件。',
+'help.howH': '使用步骤',
+'help.how1': '1. 填入自己的 DeepSeek API Key 并点「确认」（只保存在本页内存）。',
+'help.how2': '2. 拖入或选择音频文件/文件夹，可在设置里调整并发与单价。',
+'help.how3': '3. 点「开始转写」，完成后可「预览」「保存 md」或「复制」。',
+'help.fmtH': '支持的格式',
+'help.fmt1': '可直接解码：wav / mp3 / m4a / aac / ogg / opus / flac / webm。',
+'help.fmt2': 'amr / wma / 3gp 浏览器无法解码，会直接提示且不发起任何请求。',
+'help.limitH': '接口限制',
+'help.limit1': '单段 ≤ 120 秒（本工具按 118 秒断言、110 秒常规切分），单请求 ≤ 8 MiB。',
+'help.limit2': '单个文件上限 180 分钟 / 500 MB；超出请先切分。',
+'help.costH': '费用',
+'help.cost1': '按响应 duration_ms 向上取整到秒累加：Σ ceil(duration_ms/1000) × 单价 / 3600。',
+'help.cost2': '默认单价 ¥0.39/小时（限时 5 折，刊例 ¥0.78），以官方账单为准。',
+'help.privH': '隐私',
+'help.priv1': 'API Key 仅存于本页内存，刷新即失效；不写 localStorage、不写入导出文件。',
+'help.priv2': '音频只发往设置里的接口主机；上传文件名固定为 segment_0NN.wav，不含原文件名。',
+'help.priv3': '日志只记录段号、字节数、状态码、耗时与 request_id，不记录请求头和音频内容。',
+'help.diffH': '已知限制',
+'help.diff1': '不做说话人分离、时间戳与流式；服务端无 finish_reason，超长文本是否截断只能人工核对。',
+'help.diff2': '双声道源会先下混为 (L+R)/2，再统一转 16 kHz 单声道。'
+    },
+    en: {
+'app.title': 'Audio to Text',
+'app.docTitle': 'Audio to Text · DeepSeek ASR',
+'lang.button': '中文',
+'lang.aria': '切换到中文',
+'btn.settings': 'Settings',
+'btn.help': 'Help',
+'btn.close': 'Close',
+'privacy.note': 'Audio is uploaded to {host}. The API Key lives only in this page memory and is never written to disk. Use on a trusted device.',
+'key.label': 'API Key',
+'key.placeholder': 'Paste API Key (memory only)',
+'key.confirm': 'Save',
+'key.change': 'Change',
+'key.show3': 'Show 3s',
+'key.masked': 'Configured ····{last4} ({len} chars)',
+'key.unset': 'Not configured',
+'key.ready': 'Ready',
+'key.cleaned': 'Whitespace and invisible characters were removed from the key',
+'key.bearer': 'Stray Bearer prefix removed',
+'key.formatWarn': 'Unusual key format; the server is the final judge',
+'settings.baseUrl': 'Endpoint',
+'settings.concurrency': 'Concurrency (1–10)',
+'settings.price': 'Unit price (CNY/hour)',
+'settings.silence': 'Silence-aware cut',
+'settings.protect': 'Protect original formatting',
+'settings.meta': 'Include metadata',
+'settings.bom': 'UTF-8 BOM (legacy Notepad)',
+'settings.persistOk': 'Non-sensitive settings are stored in this browser; the API Key is not.',
+'settings.persistFail': 'Local storage is blocked; settings apply to this session only.',
+'drop.title': 'Drop wav / mp3 / m4a / ogg / flac audio here',
+'drop.hint': 'Multiple files and whole folders are supported; amr / wma / 3gp must be converted first',
+'drop.pickFiles': 'Choose files',
+'drop.pickDir': 'Choose folder',
+'th.index': '#',
+'th.file': 'File',
+'th.size': 'Size',
+'th.duration': 'Duration',
+'th.process': 'Processing',
+'th.status': 'Status',
+'th.actions': 'Actions',
+'langNote': 'Language: auto-detected (21 languages, no parameter)',
+'concNote': 'Concurrency {n} (adjust 1–10 in Settings)',
+'output.label': 'Output file name',
+'output.ph': 'Blank = auto name',
+'btn.start': 'Start',
+'btn.cancel': 'Cancel',
+'btn.preview': 'Preview',
+'btn.save': 'Save md',
+'btn.copy': 'Copy',
+'log.title': 'Log (redacted)',
+'log.clear': 'Clear',
+'log.empty': '(no log yet)',
+'table.empty': 'No files selected yet',
+'drop.dirPrivacy': 'File names in the chosen folder are visible to this page (local read only; unselected files are never uploaded)',
+'log.memoryWarn': 'Estimated memory ~{mb} MB for {dur} of audio; keep this tab in the foreground or split the file',
+'json.title': 'Raw JSON (redacted)',
+'help.title': 'Help',
+'proc.none': '—',
+'proc.conv': 'Converted to 16 kHz mono → {n} segments',
+'proc.analyzing': 'Analyzing…',
+'status.queued': 'Queued',
+'status.analyzing': 'Analyzing',
+'status.running': 'Running {pct}%',
+'status.success': 'Done',
+'status.successTime': 'Done {sec} s',
+'status.partial': 'Partially failed',
+'status.partialWithMissing': 'Partially failed (missing {list})',
+'status.failed': 'Failed',
+'status.canceled': 'Canceled',
+'status.unsupported': 'Unsupported',
+'act.retry': 'Retry',
+'act.json': 'JSON',
+'act.remove': 'Remove',
+'act.removeBusy': 'Cannot remove while running',
+'row.empty': 'no speech detected',
+'log.joiner': ', ',
+'log.ready': 'Page ready; waiting for an API Key',
+'log.keySet': 'API Key configured (memory only, last 4 shown)',
+'log.keyCleared': 'API Key cleared',
+'log.lang': 'UI language switched to {lang}',
+'log.loadedHead': 'Loaded {n} files',
+'log.loadedTotal': '{size} total',
+'log.dup': 'Duplicate ignored: {name}',
+'log.unsupported': 'Unsupported file: {name} (convert to MP3/WAV first)',
+'log.start': 'Starting {n} files with concurrency {c}',
+'log.analyze': '{name}: {dur}, {n} segments',
+'log.segBytes': 'Segment {i}: {bytes} B',
+'log.segDone': 'Segment {i}/{n} done · {ms} ms · {rid}',
+'log.segRetry': 'Segment {i} retry {k} ({why}) in {delay} s',
+'log.segFail': 'Segment {i} failed: {why}',
+'log.segEmpty': 'Segment {i}: no speech detected, billed {sec} s',
+'log.fileDone': '{name}: {status}, {sec} s',
+'log.canceled': 'Canceled: {done}/{total} segments done, results kept',
+'log.retryFile': 'Retrying failed segments of {name}',
+'log.removed': 'Removed {name}',
+'log.exported': 'Exported {name} ({mode})',
+'log.copied': 'Markdown copied to clipboard',
+'log.copyFail': 'Copy failed; select the preview text manually',
+'log.summary': '{n} segments, {sec} s billed, ~¥{cost}',
+'log.settings': 'Settings updated',
+'log.error': 'Error: {msg}',
+'export.picker': 'save dialog',
+'export.download': 'browser download',
+'toast.needKey': 'Set your API Key first',
+'toast.needFiles': 'Choose audio files first',
+'toast.exportOk': 'Saved {name}',
+'toast.exportFallback': 'Saved to the browser downloads folder',
+'toast.exportCancel': 'Save canceled; content stays in the preview',
+'toast.copyOk': 'Copied to clipboard',
+'toast.copyFail': 'Copy failed; select the text manually',
+'toast.noPreview': 'Nothing to preview yet',
+'toast.canceled': 'Canceled; finished results are kept',
+'toast.useRetry': 'Use the Retry button on canceled rows (finished segments are not billed again)',
+'toast.nothingToDo': 'Nothing left to transcribe (use Retry or Remove on finished rows)',
+'toast.saveError': 'Save failed; open Preview and copy the text manually',
+'toast.lang': 'Language switched',
+'err.unsupported': 'This browser cannot decode {ext}; convert it to MP3/WAV first',
+'err.fileSize': 'File ({size}) exceeds 500 MB; split it first',
+'err.durationLimit': 'Audio ({dur}) exceeds 180 minutes; split it first',
+'err.decoding': 'This browser cannot decode the file; convert it to MP3/WAV first',
+'err.http400': 'Audio format rejected (400)',
+'err.http401': 'Invalid API Key or no permission (401)',
+'err.http402': 'Insufficient account balance (402)',
+'err.http403': 'Request forbidden (403)',
+'err.http404': 'Endpoint not found (404)',
+'err.http408': 'Upload did not finish within 10 minutes; check upstream bandwidth (408)',
+'err.http413': 'Segment exceeds 8 MiB ({bytes} B), logged (413)',
+'err.http429': 'Too many requests, retry later (429)',
+'err.http503': 'Service busy, retry later (503)',
+'err.http504': 'Segment recognition timed out; consider shorter segments (504)',
+'err.http5xx': 'Server error ({status})',
+'err.network': 'Network request failed; check proxy/firewall (a middlebox may block multipart)',
+'err.timeout': 'Request timed out; check your network',
+'err.badResponse': 'Unexpected server response (not JSON)',
+'err.aborted': 'Canceled',
+'err.memory': 'File too large; out of memory. Split it first',
+'err.segmentHuge': 'Segment exceeds 8 MiB ({bytes} B); not sent',
+'err.httpOther': 'Request failed ({status})',
+'err.unknown': 'Unknown error',
+'md.title': 'Speech Transcript',
+'md.generated': 'Generated: {v}',
+'md.endpoint': 'Endpoint: DeepSeek ASR (POST /v1/tools/asr)',
+'md.language': 'Language: auto-detected',
+'md.files': 'Files: {n} (OK {ok} · Failed {bad})',
+'md.total': 'Total audio: {dur}',
+'md.cost': 'Est. cost: ~¥{v} (¥{price}/hour, billing prevails)',
+'md.costEst': 'includes estimates',
+'md.costOverlap': 'includes overlap, slightly above the recording length',
+'md.size': 'Size: {v}',
+'md.duration': 'Duration: {v}',
+'md.processing': 'Processing: {v}',
+'md.status': 'Status: {v}',
+'md.elapsed': 'Elapsed: {v}',
+'md.convertedSeg': 'Converted to 16 kHz mono → {n} segments',
+'md.convertedSeg.one': 'Converted to 16 kHz mono → {n} segment',
+'md.success': 'Success',
+'md.partial': 'Partially failed',
+'md.canceled': 'Canceled',
+'md.failed': 'Failed',
+'md.missing': '(missing segment(s) {list})',
+'md.notTranscribed': 'This file was not transcribed',
+'md.incomplete': 'This file is incomplete (missing segment(s) {list}), the transcript may be truncated',
+'md.didNotFinish': 'This file did not finish: canceled',
+'name.suffix': '_transcript',
+'name.multi': 'Transcript',
+'name.none': 'Transcript',
+'help.intro': 'Converts browser-decodable audio to 16 kHz mono WAV, slices it into ~110 s segments, transcribes each segment with DeepSeek ASR, and merges everything into one Markdown file.',
+'help.howH': 'How to use',
+'help.how1': '1. Enter your own DeepSeek API Key and press Save (memory only).',
+'help.how2': '2. Drop or choose audio files/folders; adjust concurrency and price in Settings.',
+'help.how3': '3. Press Start, then Preview, Save md or Copy the result.',
+'help.fmtH': 'Supported formats',
+'help.fmt1': 'Decodable: wav / mp3 / m4a / aac / ogg / opus / flac / webm.',
+'help.fmt2': 'amr / wma / 3gp cannot be decoded: rejected with a hint and zero network requests.',
+'help.limitH': 'API limits',
+'help.limit1': 'Segment ≤ 120 s (asserted 118 s, normally 110 s); request ≤ 8 MiB.',
+'help.limit2': 'Per file: 180 minutes / 500 MB maximum; split larger files first.',
+'help.costH': 'Cost',
+'help.cost1': 'Billed seconds are summed from the response: Σ ceil(duration_ms/1000) × price / 3600.',
+'help.cost2': 'Default ¥0.39/hour (promo 50% off; list ¥0.78). The official bill prevails.',
+'help.privH': 'Privacy',
+'help.priv1': 'The API Key is kept in page memory only; never in localStorage or exported files.',
+'help.priv2': 'Audio goes only to the configured endpoint host; the upload filename is always segment_0NN.wav.',
+'help.priv3': 'The log records segment number, bytes, status, timing and request_id; never headers or audio.',
+'help.diffH': 'Known limits',
+'help.diff1': 'No diarization, timestamps or streaming; the server returns no finish_reason, so truncation needs manual review.',
+'help.diff2': 'Stereo sources are downmixed to (L+R)/2, then converted to 16 kHz mono.'
+    }
+  };
+
+  var LANG = 'zh';
+  var listeners = [];
+
+  function dict() { return DICT[LANG] || DICT.zh; }
+  function raw(key) {
+    if (!key) return null;
+    if (Object.prototype.hasOwnProperty.call(dict(), key)) return dict()[key];
+    if (LANG !== 'zh' && Object.prototype.hasOwnProperty.call(DICT.zh, key)) return DICT.zh[key];
+    return null;
+  }
+  function resolveVars(vars) {
+    var out = {};
+    if (!vars) return out;
+    Object.keys(vars).forEach(function (k) {
+      var v = vars[k];
+      out[k] = (typeof v === 'function') ? v() : v;
+    });
+    return out;
+  }
+  function interp(s, vars) {
+    if (typeof s !== 'string') return s;
+    var v = resolveVars(vars);
+    return s.replace(/\{(\w+)\}/g, function (m, name) {
+      return (v[name] === undefined || v[name] === null) ? m : String(v[name]);
+    });
+  }
+  function t(key, vars) {
+    var s = raw(key);
+    if (s === null || s === undefined) return key;
+    return interp(s, vars);
+  }
+  function tp(key, n, vars) {
+    var v = Object.assign({}, vars || {}, { n: n });
+    if (LANG !== 'zh' && n === 1) {
+      var one = raw(key + '.one');
+      if (one !== null && one !== undefined) return interp(one, v);
+    }
+    return t(key, v);
+  }
+  function setLang(lang, force) {
+    var next = (lang === 'en') ? 'en' : 'zh';
+    if (next === LANG && !force) return LANG;
+    LANG = next;
+    document.documentElement.lang = (LANG === 'zh') ? 'zh-CN' : 'en';
+    document.title = t('app.docTitle');
+    var root = document.getElementById('appRoot') || document.body;
+    applyStatic(root);
+    listeners.slice().forEach(function (fn) { try { fn(LANG); } catch (e) {} });
+    return LANG;
+  }
+  function getLang() { return LANG; }
+  function applyStatic(root) {
+    root = root || document;
+    var list = root.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var key = el.getAttribute('data-i18n');
+      var txt = t(key);
+      if (el.tagName === 'OPTION') el.textContent = txt;
+      else el.textContent = txt;
+    }
+    var ph = root.querySelectorAll('[data-i18n-ph]');
+    for (var j = 0; j < ph.length; j++) ph[j].setAttribute('placeholder', t(ph[j].getAttribute('data-i18n-ph')));
+    var ar = root.querySelectorAll('[data-i18n-aria]');
+    for (var k = 0; k < ar.length; k++) ar[k].setAttribute('aria-label', t(ar[k].getAttribute('data-i18n-aria')));
+    var ti = root.querySelectorAll('[data-i18n-title]');
+    for (var m = 0; m < ti.length; m++) ti[m].setAttribute('title', t(ti[m].getAttribute('data-i18n-title')));
+  }
+  function onChange(fn) {
+    listeners.push(fn);
+    return function () {
+      var i = listeners.indexOf(fn);
+      if (i >= 0) listeners.splice(i, 1);
+    };
+  }
+  function errText(err) {
+    if (!err) return t('err.unknown');
+    var s = err.msgKey ? t(err.msgKey, err.msgVars) : (err.message || t('err.unknown'));
+    if (err.detail) s += ' · ' + err.detail;
+    return s;
+  }
+
+  /* ---- 语言相关的格式化工具（调用处不要把结果提前存成字符串） ---- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (LANG === 'en') {
+      if (h) return h + ' h ' + pad2(m) + ' min ' + pad2(s) + ' s';
+      if (m) return m + ' min ' + pad2(s) + ' s';
+      return s + ' s';
+    }
+    if (h) return h + ' 小时 ' + m + ' 分 ' + s + ' 秒';
+    if (m) return m + ' 分 ' + s + ' 秒';
+    return s + ' 秒';
+  }
+  function fmtClock(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    if (m >= 60) return Math.floor(m / 60) + ':' + pad2(m % 60) + ':' + pad2(s);
+    return m + ':' + pad2(s);
+  }
+  function fmtSize(bytes) {
+    bytes = Number(bytes) || 0;
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+    if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return bytes + ' B';
+  }
+  function fmtCost(v) {
+    v = Number(v) || 0;
+    return v.toFixed(2);
+  }
+  function fmtDate(ts) {
+    var d = new Date(ts || Date.now());
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+      pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function fmtStamp(ts) {
+    var d = new Date(ts || Date.now());
+    return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' +
+      pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+  }
+
+  return {
+    t: t, tp: tp, setLang: setLang, getLang: getLang, applyStatic: applyStatic,
+    onChange: onChange, errText: errText,
+    fmtDur: fmtDur, fmtClock: fmtClock, fmtSize: fmtSize, fmtCost: fmtCost,
+    fmtDate: fmtDate, fmtStamp: fmtStamp,
+  };
+})();
+/* 供 UI 层复用的简写 */
+var T = I18N.t, TP = I18N.tp;
+
+/* 公共：错误对象工厂（固定形状 + 可选 msgKey/msgVars；禁止对 message 做子串匹配） */
+function mkErr(kind, stage, o) {
+  o = o || {};
+  var e = {
+    kind: kind,
+    httpStatus: o.httpStatus || 0,
+    code: o.code || '',
+    message: o.message || '',
+    retriable: !!o.retriable,
+    stage: stage || ''
+  };
+  if (o.msgKey) {
+    e.msgKey = o.msgKey;
+    e.msgVars = o.msgVars || {};
+    if (!e.message) e.message = I18N.t(o.msgKey, o.msgVars);
+  }
+  if (o.detail) e.detail = o.detail;
+  return e;
+}
+/* 纯按 httpStatus 映射，绝不看 message 内容 */
+function httpErr(status, stage, extra) {
+  extra = extra || {};
+  var d = { httpStatus: status, code: extra.code || '', detail: extra.detail || '' };
+  function c(kind, key, retriable, vars) {
+    d.kind = kind; d.msgKey = key; d.msgVars = vars || {}; d.retriable = !!retriable;
+    d.message = I18N.t(key, d.msgVars);
+    if (d.detail) d.message += ' · ' + d.detail;
+    return mkErr(d.kind, stage, d);
+  }
+  switch (status) {
+    case 400: return c('bad_request', 'err.http400', false);
+    case 401: return c('auth', 'err.http401', false);
+    case 402: return c('balance', 'err.http402', false);
+    case 403: return c('forbidden', 'err.http403', false);
+    case 404: return c('not_found', 'err.http404', false);
+    case 408: return c('upload_timeout', 'err.http408', false);
+    case 413: return c('too_large', 'err.http413', false, { bytes: extra.bytes });
+    case 429: return c('rate_limit', 'err.http429', true);
+    case 503: return c('busy', 'err.http503', true);
+    case 504: return c('timeout', 'err.http504', true);
+    default:
+      if (status >= 500) return c('server', 'err.http5xx', true, { status: status });
+      return c('http_error', 'err.httpOther', false, { status: status });
+  }
+}
+function extOf(name) {
+  name = String(name || '');
+  var i = name.lastIndexOf('.');
+  return i >= 0 ? name.slice(i + 1).toLowerCase() : '';
+}
+function bytesOf(x) {
+  try { return x.byteLength; } catch (e) { return 0; }
+}
+
+/* ③ 音频引擎：解码 / 重采样 / 高通 / 峰值保护 / 静音分析 / 切片 / WAV */
+var AudioEngine = (function () {
+  var SR = CONFIG.SAMPLE_RATE;
+  var TAU = Math.PI * 2;
+
+  /* ---- WAV 头读取（不解码） ---- */
+  function readStr(dv, off, len) {
+    var s = '';
+    for (var i = 0; i < len; i++) s += String.fromCharCode(dv.getUint8(off + i));
+    return s;
+  }
+  function readHeadBytes(file, limit) {
+    limit = limit || 262144;
+    return Promise.resolve().then(function () {
+      if (typeof file.slice === 'function') return file.slice(0, Math.min(Number(file.size) || limit, limit)).arrayBuffer();
+      if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+      throw new Error('no reader');
+    });
+  }
+  function parseWavHead(dv, fileSize) {
+    if (dv.byteLength < 44) return { error: 'short' };
+    if (readStr(dv, 0, 4) !== 'RIFF' || readStr(dv, 8, 4) !== 'WAVE') return { error: 'not_riff' };
+    var off = 12, fmt = null, dataSize = 0, dataOff = 0, found = false;
+    while (off + 8 <= dv.byteLength) {
+      var id = readStr(dv, off, 4);
+      var sz = dv.getUint32(off + 4, true);
+      if (id === 'fmt ' && off + 8 + 16 <= dv.byteLength) {
+        fmt = {
+          format: dv.getUint16(off + 8, true),
+          channels: dv.getUint16(off + 10, true),
+          sampleRate: dv.getUint32(off + 12, true),
+          byteRate: dv.getUint32(off + 16, true),
+          blockAlign: dv.getUint16(off + 20, true),
+          bits: dv.getUint16(off + 22, true)
+        };
+      } else if (id === 'data') {
+        dataSize = sz;
+        dataOff = off + 8;
+        found = true;
+        break;
+      }
+      off += 8 + sz + (sz & 1);
+    }
+    if (!fmt) return { error: 'no_fmt' };
+    var byteRate = fmt.byteRate || (fmt.sampleRate * (fmt.channels || 1) * ((fmt.bits || 16) / 8));
+    if (!byteRate) return { error: 'no_byterate' };
+    var dur;
+    if (found && dataSize > 0 && dataSize < 0xFFFFFFF0) dur = dataSize / byteRate;
+    else dur = Math.max(0, ((Number(fileSize) || dataOff + 1) - dataOff) / byteRate);
+    return {
+      wav: true, duration: dur, sampleRate: fmt.sampleRate, channels: fmt.channels,
+      format: fmt.format, bits: fmt.bits, byteRate: byteRate, dataSize: dataSize
+    };
+  }
+
+  /* ---- analyze：白名单 → 体积 → 时长 ---- */
+  function analyze(file) {
+    var name = (file && file.name) || '';
+    var ext = extOf(name);
+    var size = Number(file && file.size) || 0;
+    var base = { decodable: false, duration: NaN, sampleRate: 0, channels: 0, sizeBytes: size, ext: ext };
+    if (DECODABLE_EXT.indexOf(ext) < 0) {
+      var label = ext ? ('.' + ext) : name;
+      return Promise.resolve(Object.assign({}, base, {
+        error: mkErr('unsupported', 'analyze', { msgKey: 'err.unsupported', msgVars: { ext: label } })
+      }));
+    }
+    if (size > CONFIG.MAX_FILE_SIZE) {
+      return Promise.resolve(Object.assign({}, base, {
+        error: mkErr('file_size', 'analyze', {
+          msgKey: 'err.fileSize', msgVars: { size: function () { return I18N.fmtSize(size); } }
+        })
+      }));
+    }
+    var p;
+    if (ext === 'wav') {
+      p = readHeadBytes(file).then(function (ab) {
+        var info = parseWavHead(new DataView(ab), size);
+        if (info.error) {
+          /* 头不合法则回退解码探测，最终仍可能失败 */
+          return probe(file);
+        }
+        return info;
+      }).catch(function () { return probe(file); });
+    } else {
+      p = probe(file);
+    }
+    return p.then(function (info) {
+      if (!info || info.error) {
+        return Object.assign({}, base, {
+          error: mkErr('decode', 'analyze', { msgKey: 'err.decoding' })
+        });
+      }
+      var out = {
+        decodable: true, duration: info.duration, sampleRate: info.sampleRate,
+        channels: info.channels, sizeBytes: size, ext: ext
+      };
+      if (info.duration > CONFIG.MAX_DURATION) {
+        out.error = mkErr('duration_limit', 'analyze', {
+          msgKey: 'err.durationLimit', msgVars: { dur: function () { return I18N.fmtDur(info.duration); } }
+        });
+        out.decodable = false;
+      }
+      return out;
+    });
+  }
+  function probe(file) {
+    return Promise.resolve().then(function () { return file.arrayBuffer(); })
+      .then(function (ab) {
+        var ctx = new OfflineAudioContext(1, 1, SR);
+        return ctx.decodeAudioData(ab);
+      })
+      .then(function (buf) {
+        return { duration: buf.duration, sampleRate: buf.sampleRate, channels: buf.numberOfChannels };
+      })
+      .catch(function () { return { error: 'decode' }; });
+  }
+
+  /* ---- 二阶高通（RBJ，60 Hz，Q=0.7071）去直流 ---- */
+  function highpass(x, f0) {
+    var w0 = TAU * (f0 || 60) / SR;
+    var cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * 0.70710678);
+    var b0 = (1 + cw) / 2, b1 = -(1 + cw), b2 = (1 + cw) / 2;
+    var a0 = 1 + alpha, a1 = -2 * cw, a2 = 1 - alpha;
+    b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+    var y = new Float32Array(x.length);
+    var x1 = 0, x2 = 0, y1 = 0, y2 = 0, v;
+    for (var i = 0; i < x.length; i++) {
+      v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x[i]; y2 = y1; y1 = v;
+      y[i] = v;
+    }
+    return y;
+  }
+  /* ---- 峰值保护：>0.99 → 0.89；<0.1 → 0.7；其余不动 ---- */
+  function peakGuard(pcm) {
+    var peak = 0, i;
+    for (i = 0; i < pcm.length; i++) { var a = pcm[i] < 0 ? -pcm[i] : pcm[i]; if (a > peak) peak = a; }
+    if (peak === 0) return pcm;
+    var g = 1;
+    if (peak > 0.99) g = 0.89 / peak;
+    else if (peak < 0.1) g = 0.7 / peak;
+    if (g === 1) return pcm;
+    for (i = 0; i < pcm.length; i++) pcm[i] = pcm[i] * g;
+    return pcm;
+  }
+
+  /* ---- 两段式解码：① 16 kHz 上下文解码（抗混叠重采样）② 单声道渲染 ---- */
+  function decodeToMono16k(file) {
+    var ab;
+    return Promise.resolve()
+      .then(function () { return file.arrayBuffer(); })
+      .then(function (x) { ab = x; return new OfflineAudioContext(1, 1, SR).decodeAudioData(ab); })
+      .catch(function (err) {
+        if (err instanceof RangeError) throw mkErr('memory', 'decode', { msgKey: 'err.memory' });
+        throw mkErr('decode', 'decode', { msgKey: 'err.decoding' });
+      })
+      .then(function (buf) {
+        var n = Math.max(1, buf.length);
+        /* 立体声 → 1 通道 destination 由 WebAudio 按 0.5·(L+R) 下混；
+           单声道源直通。此处不手工抽点，重采样已在 16 kHz 上下文完成。 */
+        var ctx = new OfflineAudioContext(1, n, SR);
+        var src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        return ctx.startRendering();
+      })
+      .then(function (rendered) {
+        var pcm = rendered.getChannelData(0);
+        pcm = highpass(pcm, 60);
+        pcm = peakGuard(pcm);
+        return { pcm: pcm, duration: pcm.length / SR };
+      })
+      .then(null, function (err) {
+        if (err && err.kind) throw err;
+        if (err instanceof RangeError || /alloc|memory|too large/i.test(String(err && err.message))) {
+          throw mkErr('memory', 'decode', { msgKey: 'err.memory' });
+        }
+        throw mkErr('decode', 'decode', { msgKey: 'err.decoding' });
+      });
+  }
+
+  /* ---- 静音分析：帧 dB / P10 阈值 / (9 帧) 中位数平滑 / 合格谷游程 ---- */
+  function analyzeSilence(pcm) {
+    var frame = Math.round(CONFIG.FRAME_MS * SR / 1000);
+    var hop = Math.round(CONFIG.HOP_MS * SR / 1000);
+    var nFrames = Math.max(1, Math.floor(Math.max(0, pcm.length - frame) / hop) + 1);
+    var db = new Float64Array(nFrames), f, i;
+    for (f = 0; f < nFrames; f++) {
+      var off = f * hop, sum = 0;
+      for (i = 0; i < frame; i++) { var v = pcm[off + i] || 0; sum += v * v; }
+      var rms = Math.sqrt(sum / frame);
+      db[f] = 20 * Math.log10(rms > 1e-12 ? rms : 1e-12);
+    }
+    var sorted = Array.prototype.slice.call(db).sort(function (a, b) { return a - b; });
+    var p10 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * (CONFIG.THR_PCTL / 100)))];
+    var thr = Math.min(CONFIG.THR_MAX, Math.max(CONFIG.THR_MIN, p10 + CONFIG.THR_OFFSET));
+    var half = Math.floor(CONFIG.SMOOTH_FRAMES / 2);
+    var sm = new Float64Array(nFrames);
+    for (f = 0; f < nFrames; f++) {
+      var arr = [];
+      for (var k = -half; k <= half; k++) {
+        var j = f + k;
+        if (j >= 0 && j < nFrames) arr.push(db[j]);
+      }
+      arr.sort(function (a, b) { return a - b; });
+      sm[f] = arr[Math.floor(arr.length / 2)];
+    }
+    var minRun = Math.ceil(CONFIG.SILENCE_MS / CONFIG.HOP_MS);
+    var run = new Int32Array(nFrames);
+    for (f = 0; f < nFrames; f++) run[f] = (sm[f] < thr) ? ((f > 0 ? run[f - 1] : 0) + 1) : 0;
+    return { db: sm, thr: thr, frame: frame, hop: hop, minRun: minRun, run: run, sr: SR, pcm: pcm };
+  }
+
+  /* ---- ±5 ms 内 |x| 最小的过零点 ---- */
+  function alignZero(pcm, tSec, winMs) {
+    var idx = Math.round(tSec * SR);
+    var w = Math.max(1, Math.round((winMs || CONFIG.ALIGN_MS) * SR / 1000));
+    var lo = Math.max(1, idx - w), hi = Math.min(pcm.length - 1, idx + w);
+    var best = -1, bestAbs = Infinity;
+    for (var i = lo; i <= hi; i++) {
+      var a = pcm[i - 1], b = pcm[i];
+      if ((a <= 0 && b >= 0) || (a >= 0 && b <= 0)) {
+        var m = (a < 0 ? -a : a) + (b < 0 ? -b : b);
+        if (m < bestAbs) { bestAbs = m; best = i; }
+      }
+    }
+    return best >= 0 ? best / SR : idx / SR;
+  }
+
+  /* ---- 窗口内挑切点：cost = dB + 1.0×|t − preferred| ---- */
+  function pickCutPoint(an, cur, lo, hi, pref) {
+    var a = cur + lo, b = cur + hi, target = cur + pref;
+    var hopS = an.hop / an.sr, frameS = an.frame / an.sr;
+    var best = null, bestCost = Infinity, fb = null, fbCost = Infinity;
+    for (var f = 0; f < an.db.length; f++) {
+      var tc = f * hopS + frameS / 2;
+      if (tc < a || tc > b) continue;
+      var cost = an.db[f] + Math.abs(tc - target);
+      if (cost < fbCost) { fbCost = cost; fb = tc; }
+      if (an.db[f] < an.thr && an.run[f] >= an.minRun && cost < bestCost) { bestCost = cost; best = tc; }
+    }
+    var degraded = (best === null);
+    var t = degraded ? (fb === null ? target : fb) : best;
+    t = Math.min(b, Math.max(a, t));
+    return { t: alignZero(an.pcm, t, CONFIG.ALIGN_MS), degraded: degraded };
+  }
+
+  /* ---- 纯函数：按 §4 窗口规则算切点（不碰 PCM，可测超长时长） ---- */
+  function computeCuts(duration, opts) {
+    opts = opts || {};
+    var hard = opts.hard !== false;
+    var analysis = opts.analysis || null;
+    var SEG_MIN = CONFIG.SEG_MIN, HARD_MAX = CONFIG.HARD_MAX, TARGET = CONFIG.TARGET;
+    var cuts = [], cur = 0, remaining = Number(duration) || 0, guard = 0;
+    if (!(remaining > 0)) return [];
+    while (remaining > HARD_MAX + 1e-9 && guard++ < 20000) {
+      var lo = SEG_MIN, hi = HARD_MAX;
+      if (remaining <= 2 * HARD_MAX) {
+        /* 118<r<119 时首段允许低于 SEG_MIN（最低 59）；r>=119 首段仍以 SEG_MIN 为下限。
+           尾段一律 >=59，且保证 lo<=hi（窗口非空，软切仍可搜索静音） */
+        var tailMin = (remaining < 119 - 1e-9) ? 59 : SEG_MIN;
+        lo = Math.max(Math.min(tailMin, remaining - 59), remaining - HARD_MAX);
+        hi = Math.min(HARD_MAX, remaining - 59);
+      }
+      var pref = (remaining <= 2 * TARGET) ? remaining / 2 : TARGET;
+      pref = Math.min(hi, Math.max(lo, pref));
+      var t = pref, degraded = false;
+      if (!hard && analysis) {
+        var r = pickCutPoint(analysis, cur, lo, hi, pref);
+        /* R1: pickCutPoint/alignZero 返回绝对秒数，这里必须换成段长 */
+        t = r.t - cur;
+        degraded = r.degraded;
+      }
+      if (!(t > 0)) t = pref;
+      if (t < lo - 1e-6) t = lo;
+      if (t > hi + 1e-6) t = hi;
+      if (t >= remaining) t = Math.max(0, remaining - 1e-6);
+      cuts.push({ start: cur, end: cur + t, length: t, preferred: pref, degraded: degraded });
+      cur += t;
+      remaining -= t;
+    }
+    if (remaining > 1e-6) {
+      cuts.push({ start: cur, end: duration, length: remaining, preferred: remaining, degraded: false });
+    }
+    /* 不变量：任何一段都不得超过官方 120 s 硬上限（HARD_MAX 应已保证） */
+    for (var ci = 0; ci < cuts.length; ci++) {
+      if ((cuts[ci].end - cuts[ci].start) > CONFIG.OFFICIAL_MAX + 1e-6) {
+        throw new Error('segment exceeds official max');
+      }
+    }
+    return cuts;
+  }
+
+  function buildPcm(src, s, e) {
+    var n = Math.max(0, e - s);
+    var out = new Float32Array(n);
+    if (n > 0) out.set(src.subarray(s, e));
+    var fade = Math.min(Math.round(CONFIG.FADE_MS * SR / 1000), Math.floor(n / 2));
+    for (var i = 0; i < fade; i++) {
+      var g = i / fade;
+      out[i] *= g;
+      out[n - 1 - i] *= g;
+    }
+    return out;
+  }
+
+  /* 切成段：pcm 为惰性 getter（用到才复制，用完 release 释放） */
+  function slice(pcm, duration, opts) {
+    opts = opts || {};
+    var hard = opts.hard !== false;
+    var analysis = hard ? null : (opts.analysis || analyzeSilence(pcm));
+    var cuts = computeCuts(duration, { hard: hard, analysis: analysis });
+    var n = cuts.length, segs = [], OV = CONFIG.OVERLAP_S;
+    for (var i = 0; i < n; i++) {
+      var prev = i > 0 ? cuts[i - 1] : null;
+      var startS = i === 0 ? 0 : (prev.end - (prev.degraded ? OV : 0));
+      var endS = (i === n - 1) ? duration : (cuts[i].end + (cuts[i].degraded ? OV : 0));
+      if (i > 0 && startS < 0) startS = 0;
+      if (endS > duration) endS = duration;
+      var segLen = endS - startS;
+      if (segLen > CONFIG.HARD_MAX) {
+        /* R1b: 只裁被 0.2 s 重叠撑长的那一侧；两侧都有才各退一半，
+           否则单侧降级会被误裁出 0.1 s 空隙 */
+        var excess = segLen - CONFIG.HARD_MAX;
+        var hasStartOv = i > 0 && !!prev.degraded;
+        var hasEndOv = i < n - 1 && !!cuts[i].degraded;
+        if (hasStartOv && hasEndOv) { startS += excess / 2; endS -= excess / 2; }
+        else if (hasStartOv) startS += excess;
+        else endS -= excess;
+      }
+      /* 收缩可能吃掉 0.2 s 重叠；标志按最终几何重算，避免无重叠边界仍去重/报「含重叠」 */
+      var realOs = !!(prev && prev.degraded && startS < prev.end - 1e-9);
+      var realOe = !!(cuts[i] && cuts[i].degraded && i < n - 1 && endS > cuts[i].end + 1e-9);
+      var s = Math.max(0, Math.round(startS * SR));
+      var e = Math.min(pcm.length, Math.round(endS * SR));
+      if (e < s) e = s;
+      var cache = null;
+      var seg = {
+        index: i,
+        start: s / SR,
+        end: e / SR,
+        samples: e - s,
+        degraded: !!(cuts[i].degraded || (prev && prev.degraded)),
+        overlapStart: realOs,
+        overlapEnd: realOe
+      };
+      Object.defineProperty(seg, 'pcm', {
+        enumerable: true, configurable: true,
+        get: function () { if (!cache) cache = buildPcm(pcm, s, e); return cache; }
+      });
+      seg.release = function () { cache = null; };
+      segs.push(seg);
+    }
+    return segs;
+  }
+
+  /* ---- WAV 编码：44 B 头 + 小端 PCM ---- */
+  function writeAscii(u, off, s) {
+    for (var i = 0; i < s.length; i++) u[off + i] = s.charCodeAt(i) & 255;
+  }
+  function encodeWav(pcm) {
+    var n = pcm.length;
+    var dataBytes = n * 2;
+    var buf = new ArrayBuffer(CONFIG.WAV_HEADER_BYTES + dataBytes);
+    var u = new Uint8Array(buf), dv = new DataView(buf);
+    writeAscii(u, 0, 'RIFF');
+    dv.setUint32(4, 36 + dataBytes, true);
+    writeAscii(u, 8, 'WAVE');
+    writeAscii(u, 12, 'fmt ');
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true);
+    dv.setUint32(24, SR, true);
+    dv.setUint32(28, SR * CONFIG.BLOCK_ALIGN, true);
+    dv.setUint16(32, CONFIG.BLOCK_ALIGN, true);
+    dv.setUint16(34, CONFIG.BITS_PER_SAMPLE, true);
+    writeAscii(u, 36, 'data');
+    dv.setUint32(40, dataBytes, true);
+    var off = CONFIG.WAV_HEADER_BYTES;
+    for (var i = 0; i < n; i++) {
+      /* Int16 = clamp(round(x × 32767), −32768, 32767) */
+      var v = Math.round(pcm[i] * 32767);
+      if (!isFinite(v)) v = 0;
+      if (v > 32767) v = 32767;
+      if (v < -32768) v = -32768;
+      dv.setInt16(off, v, true);
+      off += 2;
+    }
+    return u;
+  }
+  /* 段字节断言：MAX_SEG_BYTES 是 118 s 的 PCM 预算，44 B 头另计 */
+  function segmentBytesOk(bytes) {
+    var n = bytesOf(bytes);
+    return n <= CONFIG.LIMIT_BYTES &&
+      n <= CONFIG.MAX_SEG_WAV_BYTES &&
+      (n - CONFIG.WAV_HEADER_BYTES) <= CONFIG.MAX_SEG_BYTES;
+  }
+  /* 自产 WAV 回读自检（一次开销可忽略；mock 下跳过） */
+  function verifyWav(bytes) {
+    if (CONFIG.MOCK || typeof OfflineAudioContext !== 'function') return Promise.resolve(true);
+    var copy = bytes.slice(0, bytes.byteLength).buffer;
+    return Promise.resolve()
+      .then(function () { return new OfflineAudioContext(1, 1, SR).decodeAudioData(copy); })
+      .then(function (b) { return b && b.length > 0; })
+      .catch(function () { return false; });
+  }
+
+  return {
+    analyze: analyze,
+    decodeToMono16k: decodeToMono16k,
+    slice: slice,
+    encodeWav: encodeWav,
+    computeCuts: computeCuts,
+    analyzeSilence: analyzeSilence,
+    alignZero: alignZero,
+    segmentBytesOk: segmentBytesOk,
+    verifyWav: verifyWav,
+  };
+})();
+
+/* ④ API 客户端：multipart（唯一字段 file）/ 重试退避 / 解析 / 错误映射 / 脱敏 判定纪律：只依据 httpStatus 与错误体 code/type，绝不对 message 做子串匹配 */
+var ApiClient = (function () {
+  var runtime = {
+    fetch: null,
+    sleep: null,
+    now: function () { return Date.now(); }
+  };
+  var _key = '';
+
+  function setRuntime(r) {
+    runtime = Object.assign({}, runtime, r || {});
+  }
+  function resetRuntime() {
+    runtime = { fetch: null, sleep: null, now: function () { return Date.now(); } };
+  }
+  function getFetch() {
+    if (runtime.fetch) return runtime.fetch;
+    return (typeof fetch === 'function') ? fetch.bind(window) : null;
+  }
+  function doSleep(ms) {
+    if (runtime.sleep) return runtime.sleep(ms);
+    /* 用 Date.now() 差值计时，避免页面切后台后 setTimeout 精度漂移 */
+    var end = Date.now() + ms;
+    return new Promise(function (resolve) {
+      (function tick() {
+        var left = end - Date.now();
+        if (left <= 0) return resolve();
+        setTimeout(tick, Math.min(left, 250));
+      })();
+    });
+  }
+  function setKey(k) { _key = k || ''; }
+
+  /* 脱敏：明文 key、Bearer 前缀、平台回显掩码 ****0000；
+     forExport=true 时连 request_id 一并抹除（导出物中不得出现） */
+  function redact(text, forExport) {
+    var s = (text === null || text === undefined) ? '' : String(text);
+    var k = _key;
+    if (k) {
+      s = s.split(k).join('[KEY]');
+      var last4 = k.slice(-4);
+      if (/^[A-Za-z0-9]{4}$/.test(last4)) {
+        s = s.replace(new RegExp('\\*{2,}' + last4.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '[KEY]');
+      }
+    }
+    s = s.replace(/(Bearer\s+)[A-Za-z0-9._\-]{6,}/gi, '$1[KEY]');
+    s = s.replace(/\*{2,}[A-Za-z0-9]{4}\b/g, '[KEY]');
+    if (forExport) {
+      s = s.replace(/(request_id["']?\s*[:=]\s*["']?)[A-Za-z0-9_\-]+/gi, '$1[ID]');
+    }
+    return s;
+  }
+
+  function makeForm(wav, filename) {
+    var fd = new FormData();
+    fd.append('file', new Blob([wav], { type: 'audio/wav' }), filename);
+    return fd;
+  }
+
+  function errDetail(bodyText) {
+    var raw = String(bodyText || '');
+    var msg = raw.slice(0, 400), code = '';
+    try {
+      var j = JSON.parse(raw);
+      var e = (j && j.error) ? j.error : j;
+      if (e) {
+        if (typeof e.message === 'string') msg = e.message;
+        if (typeof e.code === 'string') code = e.code;
+      }
+    } catch (x) { /* 非 JSON 错误体，保留截断原文 */ }
+    return { code: code, detail: redact(msg).slice(0, 200) };
+  }
+
+  function attemptFetch(fd, opts) {
+    var fetchImpl = getFetch();
+    if (!fetchImpl) {
+      return Promise.reject(mkErr('network', 'upload', { msgKey: 'err.network', retriable: true }));
+    }
+    var ctrl = new AbortController();
+    var timedOut = '';
+    var connectTimer = setTimeout(function () {
+      timedOut = 'connect';
+      try { ctrl.abort(); } catch (e) {}
+    }, CONFIG.CONNECT_TIMEOUT);
+    var totalTimer = setTimeout(function () {
+      timedOut = 'total';
+      try { ctrl.abort(); } catch (e) {}
+    }, CONFIG.SEGMENT_TOTAL);
+    var onOuterAbort = null;
+    if (opts.signal) {
+      if (opts.signal.aborted) {
+        clearTimeout(connectTimer); clearTimeout(totalTimer);
+        return Promise.reject(mkErr('aborted', 'upload', { msgKey: 'err.aborted' }));
+      }
+      onOuterAbort = function () {
+        try { ctrl.abort(); } catch (e) {}
+      };
+      opts.signal.addEventListener('abort', onOuterAbort);
+    }
+    function cleanup() {
+      clearTimeout(connectTimer);
+      clearTimeout(totalTimer);
+      if (opts.signal && onOuterAbort) opts.signal.removeEventListener('abort', onOuterAbort);
+    }
+    var init = {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + (opts.key || '') },  /* 唯一自定义头，绝不手写 Content-Type */
+      body: fd,
+      signal: ctrl.signal
+    };
+    return fetchImpl(opts.endpoint, init).then(function (res) {
+      clearTimeout(connectTimer);   /* 已拿到首字节，取消建连超时 */
+      return res.text().then(function (body) {
+        cleanup();
+        if (!res.ok) {
+          var e = errDetail(body);
+          throw httpErr(res.status, 'upload', { code: e.code, detail: e.detail, bytes: bytesOf(opts.wav) });
+        }
+        var json;
+        try {
+          json = JSON.parse(body);
+        } catch (x) {
+          throw mkErr('bad_response', 'parse', {
+            msgKey: 'err.badResponse', detail: redact(body).slice(0, 200)
+          });
+        }
+        if (!json || typeof json !== 'object' || typeof json.text !== 'string') {
+          throw mkErr('bad_response', 'parse', {
+            msgKey: 'err.badResponse', detail: redact(body).slice(0, 200)
+          });
+        }
+        var dm = (typeof json.duration_ms === 'number' && isFinite(json.duration_ms)) ? json.duration_ms : null;
+        return {
+          text: json.text,
+          durationMs: dm,
+          requestId: typeof json.request_id === 'string' ? json.request_id : '',
+          raw: json
+        };
+      }, function (err) {
+        /* R12: 响应体读取失败按网络/超时/取消分类，网络类可重试 */
+        cleanup();
+        if (timedOut) throw mkErr('timeout', 'upload', { msgKey: 'err.timeout', retriable: true });
+        if (opts.signal && opts.signal.aborted) throw mkErr('aborted', 'upload', { msgKey: 'err.aborted' });
+        throw mkErr('network', 'upload', {
+          msgKey: 'err.network', retriable: true, detail: redact(err && err.message).slice(0, 160)
+        });
+      });
+    }, function (err) {
+      cleanup();
+      if (timedOut) {
+        return Promise.reject(mkErr('timeout', 'upload', {
+          msgKey: 'err.timeout', retriable: true
+        }));
+      }
+      if (opts.signal && opts.signal.aborted) {
+        return Promise.reject(mkErr('aborted', 'upload', { msgKey: 'err.aborted' }));
+      }
+      if (err && err.name === 'AbortError') {
+        return Promise.reject(mkErr('timeout', 'upload', { msgKey: 'err.timeout', retriable: true }));
+      }
+      return Promise.reject(mkErr('network', 'upload', {
+        msgKey: 'err.network', retriable: true, detail: redact(err && err.message).slice(0, 160)
+      }));
+    });
+  }
+
+  /* 重试归属在 ApiClient 内部完成；Queue 只处理最终结果 */
+  function transcribe(opts) {
+    opts = opts || {};
+    var wav = opts.wav;
+    var filename = opts.filename || 'segment_001.wav';
+    var endpoint = opts.endpoint || CONFIG.DEFAULT_ENDPOINT;
+    var key = opts.key || _key;
+    var fd = makeForm(wav, filename);
+    var attempt = 0;
+
+    function run() {
+      return attemptFetch(fd, { endpoint: endpoint, key: key, signal: opts.signal, wav: wav })
+        .then(null, function (err) {
+          if (err && err.kind === 'aborted') throw err;
+          if (!err || !err.retriable) throw err;
+          if (attempt >= CONFIG.MAX_ATTEMPTS - 1) throw err;
+          var base = CONFIG.RETRY_DELAYS[Math.min(attempt, CONFIG.RETRY_DELAYS.length - 1)];
+          var delay = Math.round(base * (0.8 + Math.random() * 0.4));
+          attempt++;
+          if (opts.onRetry) {
+            try { opts.onRetry(err, attempt, delay); } catch (e) {}
+          }
+          return doSleep(delay).then(function () {
+            if (opts.signal && opts.signal.aborted) {
+              throw mkErr('aborted', 'upload', { msgKey: 'err.aborted' });
+            }
+            return run();
+          });
+        });
+    }
+    return run();
+  }
+
+  return {
+    transcribe: transcribe,
+    redact: redact,
+    setKey: setKey,
+    setRuntime: setRuntime,
+    resetRuntime: resetRuntime,
+  };
+})();
+
+/* ⑤ 导出层：命名 / md 拼装（双语逐行对应）/ 保存选择器 + 降级 / 剪贴板 / 去重 */
+var Render = (function () {
+  function isEn() { return I18N.getLang() === 'en'; }
+  function inlineSep() { return isEn() ? ' · ' : '\u3000\u3000'; }
+  function listJoin(arr) { return (arr || []).join(isEn() ? ', ' : '、'); }
+  function sec1(ms) { return (Math.max(0, Number(ms) || 0) / 1000).toFixed(1) + ' s'; }
+
+  /* ---- 自动命名：只取决导出那一刻的界面语言；用户自填名原样保留 ---- */
+  function pickName(files, custom) {
+    var c = String(custom == null ? '' : custom).trim();
+    if (c) return /\.md$/i.test(c) ? c : (c + '.md');
+    var names = (files || []).map(function (f) { return (f && f.name) || ''; }).filter(Boolean);
+    if (names.length === 1) {
+      var base = names[0].replace(/\.[^.]+$/, '');
+      return base + T('name.suffix') + '.md';
+    }
+    if (names.length > 1) return T('name.multi') + '_' + I18N.fmtStamp(Date.now()) + '.md';
+    return T('name.none') + '.md';
+  }
+
+  /* ---- 段间拼接：仅降级切点做「尾部/首部最长公共子串」去重，≥6 字符才删 ---- */
+  function commonOverlap(prev, next) {
+    if (!prev || !next) return 0;
+    var cap = Math.min(prev.length, next.length, 400);
+    for (var L = cap; L >= CONFIG.DEDUP_MIN; L--) {
+      if (prev.slice(-L) === next.slice(0, L)) return L;
+    }
+    return 0;
+  }
+  function joinSegments(texts, degradedFlags) {
+    var out = '';
+    for (var i = 0; i < (texts || []).length; i++) {
+      var t = (texts[i] == null) ? '' : String(texts[i]);
+      if (i > 0 && degradedFlags && degradedFlags[i - 1]) {
+        var L = commonOverlap(out, t);
+        if (L >= CONFIG.DEDUP_MIN) t = t.slice(L);
+      }
+      out += t;
+    }
+    return out;
+  }
+
+  /* ---- 超长单行断句：。！？； 与「. ! ? ; 后接空白」，每 200 字换行 ---- */
+  function wrapText(text, width) {
+    width = width || CONFIG.WRAP_WIDTH;
+    var raw = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    var out = [];
+    raw.split('\n').forEach(function (line) {
+      if (!line) { out.push(''); return; }
+      var cur = '';
+      for (var i = 0; i < line.length; i++) {
+        var ch = line.charAt(i);
+        cur += ch;
+        if ('。！？；'.indexOf(ch) >= 0) {
+          out.push(cur); cur = '';
+        } else if ('.!?;'.indexOf(ch) >= 0 && /\s/.test(line.charAt(i + 1) || '')) {
+          while (i + 1 < line.length && /\s/.test(line.charAt(i + 1))) { cur += line.charAt(++i); }
+          out.push(cur); cur = '';
+        } else if (cur.length >= width) {
+          out.push(cur); cur = '';
+        }
+      }
+      if (cur) out.push(cur);
+    });
+    return out;
+  }
+  /* ---- 行首保护：匹配 ---、***、___、三重反引号、# 1-6 空格 → 行首插 U+200B ---- */
+  function escapeLines(text) {
+    return String(text == null ? '' : text).split('\n').map(function (l) {
+      return /^(---|\*\*\*|___|```|#{1,6}\s)/.test(l) ? '\u200B' + l : l;
+    }).join('\n');
+  }
+  function statusWord(status) {
+    if (status === 'success') return T('md.success');
+    if (status === 'partial') return T('md.partial');
+    if (status === 'canceled') return T('md.canceled');
+    return T('md.failed');
+  }
+
+  /* ---- md 拼装（同步；预览区即真源） ---- */
+  function buildMarkdown(results, meta) {
+    results = results || [];
+    meta = meta || {};
+    var sep = inlineSep();
+    var showMeta = meta.meta !== false;
+    var protect = meta.protect !== false;
+    var price = (Number(meta.unitPrice) || 0).toFixed(2);
+    var lines = [];
+
+    lines.push('# ' + T('md.title'));
+    lines.push('');
+    if (showMeta) {
+      lines.push('- ' + T('md.generated', { v: I18N.fmtDate(meta.when || Date.now()) }));
+      lines.push('- ' + T('md.endpoint') + sep + T('md.language'));
+      lines.push('- ' + T('md.files', { n: results.length, ok: meta.okCount || 0, bad: meta.badCount || 0 }));
+      var costLine = '- ' + T('md.total', { dur: I18N.fmtDur(meta.totalDuration || 0) }) + sep +
+        T('md.cost', { v: I18N.fmtCost(meta.cost || 0), price: price });
+      if (meta.hasEstimate) costLine += sep + T('md.costEst');
+      if (meta.hasOverlap) costLine += sep + T('md.costOverlap');
+      lines.push(costLine);
+      lines.push('');
+      lines.push('---');
+      lines.push('');
+    }
+
+    results.forEach(function (r, idx) {
+      lines.push('## ' + (idx + 1) + '. ' + r.name);
+      lines.push('');
+      if (showMeta) {
+        var l1 = '- ' + T('md.size', { v: I18N.fmtSize(r.sizeBytes) });
+        if (r.duration) l1 += sep + T('md.duration', { v: I18N.fmtDur(r.duration) });
+        lines.push(l1);
+        if (r.status === 'success' || r.status === 'partial') {
+          var n = r.segCount || 0;
+          lines.push('- ' + T('md.processing', { v: TP('md.convertedSeg', n, { n: n }) }));
+        }
+        var stline = '- ' + T('md.status', { v: statusWord(r.status) });
+        if (r.missing && r.missing.length) stline += sep + T('md.missing', { list: listJoin(r.missing) });
+        if (r.status === 'failed' || r.status === 'unsupported') {
+          stline += ' —— ' + (r.error ? ApiClient.redact(I18N.errText(r.error), true) : '');
+        } else if (r.elapsedMs != null) {
+          stline += sep + T('md.elapsed', { v: sec1(r.elapsedMs) });
+        }
+        lines.push(stline);
+      }
+      lines.push('');
+
+      var body = '';
+      if (!showMeta && (r.status === 'canceled' || r.status === 'partial')) {
+        /* R2b: 关闭元信息时，说明与正文必须同时保留，说明在前 */
+        var note = (r.status === 'canceled')
+          ? T('md.didNotFinish')
+          : T('md.incomplete', { list: listJoin(r.missing) });
+        body = r.text ? (note + '\n\n' + r.text) : note;
+      } else if (r.text) {
+        body = r.text;                       /* R2: 任何状态只要有正文就写入（含已取消） */
+      } else if (!showMeta && r.status !== 'success') {
+        body = T('md.notTranscribed');
+      }
+      if (body) {
+        var prose = wrapText(body, CONFIG.WRAP_WIDTH).join('\n');
+        if (protect) prose = escapeLines(prose);
+        lines.push(prose);
+        lines.push('');
+      }
+      lines.push('---');
+      lines.push('');
+    });
+
+    var out = lines.join('\n').replace(/\n+$/, '\n');
+    if (meta.bom) out = '\uFEFF' + out;
+    return out;
+  }
+
+  return {
+    pickName: pickName,
+    buildMarkdown: buildMarkdown,
+    joinSegments: joinSegments,
+    wrapText: wrapText,
+    commonOverlap: commonOverlap,
+  };
+})();
+
+/* ⑤b 保存：showSaveFilePicker 必须在第一个 await 之前调用 */
+var Export = (function () {
+  var pickerOverride = null;
+
+  function isAbort(e) {
+    return !!(e && (e.name === 'AbortError' || e.code === 20));
+  }
+  function isBlocked(e) {
+    return !!(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'));
+  }
+  function download(blob, name) {
+    try {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { a.remove(); URL.revokeObjectURL(url); } catch (e) {}
+      }, 4000);
+      return Promise.resolve({ ok: true, mode: 'download', name: name });
+    } catch (e) {
+      return Promise.resolve({ ok: false, mode: 'error', name: name, error: e });
+    }
+  }
+
+  function saveMarkdown(text, name) {
+    var blob = new Blob([text], { type: 'text/markdown' });
+    var picker = pickerOverride ||
+      ((typeof window.showSaveFilePicker === 'function') ? window.showSaveFilePicker.bind(window) : null);
+    if (!picker) return download(blob, name);
+
+    /* 关键：此处之前没有任何 await，选择器在点击栈内直呼 */
+    var p;
+    try {
+      p = picker({
+        suggestedName: name,
+        types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md'] } }]
+      });
+    } catch (e) {
+      if (isAbort(e)) return Promise.resolve({ ok: false, mode: 'cancel', name: name });
+      if (isBlocked(e) || e instanceof TypeError) return download(blob, name);
+      return download(blob, name);
+    }
+    return Promise.resolve(p).then(function (handle) {
+      if (!handle || typeof handle.createWritable !== 'function') return download(blob, name);
+      return handle.createWritable().then(function (w) {
+        return w.write(blob).then(function () { return w.close(); });
+      }).then(function () {
+        return { ok: true, mode: 'picker', name: name };
+      }, function (e) {
+        /* R11: 写入失败（权限/磁盘/被撤销）→ 降级下载，绝不静默 */
+        if (isAbort(e)) return { ok: false, mode: 'cancel', name: name };
+        return download(blob, name);
+      });
+    }, function (e) {
+      if (isAbort(e)) return { ok: false, mode: 'cancel', name: name };
+      return download(blob, name);
+    });
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) {
+      return false;
+    }
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; },
+        function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  return {
+    saveMarkdown: saveMarkdown,
+    copyText: copyText,
+    setPicker: function (fn) { pickerOverride = fn; },
+    resetPicker: function () { pickerOverride = null; }
+  };
+})();
+
+/* ②a 全局状态（key 只在这里的内存变量里；绝不写任何存储） */
+var State = {
+  key: '',
+  files: [],            /* 队列条目（按用户选择顺序） */
+  logs: [],             /* 结构化日志记录 */
+  running: false,
+  abort: null,
+  verifyPromise: null,   /* R13: 首段 WAV 自检共享，避免并发重复解码 */
+  seq: 0
+};
+
+function pad3(n) {
+  n = String(n | 0);
+  while (n.length < 3) n = '0' + n;
+  return n;
+}
+function nowMs() {
+  return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+}
+
+/* ②b 结构化日志：{key,vars,level,time} / {parts:[...]} / {err} 写入时不渲染字符串；切换语言时清空并按当前语言重放 */
+var Log = (function () {
+  function add(rec) {
+    rec = rec || {};
+    rec.time = rec.time || Date.now();
+    rec.level = rec.level || 'info';
+    State.logs.push(rec);
+    if (State.logs.length > 500) State.logs.shift();
+    renderAll();
+    return rec;
+  }
+  function partText(p) {
+    if (p === null || p === undefined) return '';
+    if (typeof p === 'function') { try { return String(p()); } catch (e) { return ''; } }
+    if (typeof p === 'string' || typeof p === 'number') return String(p);
+    if (p.err) return I18N.errText(p.err);
+    if (p.key) return I18N.t(p.key, p.vars);
+    return String(p);
+  }
+  function lineText(rec) {
+    if (rec.parts) return rec.parts.map(partText).join(I18N.t('log.joiner'));
+    if (rec.err) return I18N.errText(rec.err);
+    if (rec.key) return I18N.t(rec.key, rec.vars);
+    return String(rec.text || '');
+  }
+  function renderAll() {
+    var box = document.getElementById('logList');
+    if (!box) return;
+    box.textContent = '';
+    if (!State.logs.length) {
+      var e = document.createElement('div');
+      e.className = 'ln empty';
+      e.textContent = I18N.t('log.empty');
+      box.appendChild(e);
+      return;
+    }
+    State.logs.forEach(function (rec) {
+      var d = document.createElement('div');
+      d.className = 'ln' + (rec.level === 'warn' ? ' warn' : (rec.level === 'err' ? ' err' : ''));
+      var ts = document.createElement('span');
+      ts.className = 't';
+      var dt = new Date(rec.time);
+      ts.textContent = ('0' + dt.getHours()).slice(-2) + ':' + ('0' + dt.getMinutes()).slice(-2) + ':' + ('0' + dt.getSeconds()).slice(-2);
+      d.appendChild(ts);
+      d.appendChild(document.createTextNode(lineText(rec)));
+      box.appendChild(d);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+  function clear() {
+    State.logs.length = 0;
+    renderAll();
+  }
+  return { add: add, clear: clear, renderAll: renderAll };
+})();
+
+/* ②c 并发池：只有段任务入池（文件编排不占槽位，避免死锁） */
+function makePool(limit) {
+  var active = 0, q = [];
+  function pump() {
+    while (active < limit && q.length) {
+      (function (job) {
+        active++;
+        Promise.resolve().then(job.fn).then(job.resolve, job.reject).then(function () {
+          active--;
+          pump();
+        });
+      })(q.shift());
+    }
+  }
+  return {
+    run: function (fn) {
+      return new Promise(function (resolve, reject) {
+        q.push({ fn: fn, resolve: resolve, reject: reject });
+        pump();
+      });
+    },
+    setLimit: function (n) {
+      limit = Math.max(1, Math.min(10, Math.round(Number(n) || 1)));
+      pump();
+    },
+    stats: function () { return { active: active, queued: q.length, limit: limit }; }
+  };
+}
+
+/* ②d 队列：文件编排 / 段任务 / 取消 / 单段重试 / 去重 */
+var Queue = (function () {
+  var pool = null;
+  var handlers = {};
+
+  function emit(evt, data) {
+    (handlers[evt] || []).slice().forEach(function (fn) { try { fn(data); } catch (e) {} });
+  }
+  function on(evt, fn) {
+    (handlers[evt] = handlers[evt] || []).push(fn);
+    return function () {
+      var a = handlers[evt] || [], i = a.indexOf(fn);
+      if (i >= 0) a.splice(i, 1);
+    };
+  }
+  function ensurePool() {
+    var c = Config.get().concurrency;
+    if (!pool) pool = makePool(c);
+    else pool.setLimit(c);
+    return pool;
+  }
+  function find(id) {
+    for (var i = 0; i < State.files.length; i++) if (State.files[i].id === id) return State.files[i];
+    return null;
+  }
+
+  function newEntry(file, dedupeKey) {
+    State.seq++;
+    return {
+      id: 'f' + State.seq,
+      file: file,
+      name: (file && file.name) || ('audio_' + State.seq),
+      size: Number(file && file.size) || 0,
+      lastModified: Number(file && file.lastModified) || 0,
+      dedupeKey: dedupeKey,
+      status: 'queued',
+      duration: null,
+      segCount: 0,
+      segments: [],
+      error: null,
+      elapsedMs: null,
+      text: '',
+      missing: [],
+      billedSeconds: 0,
+      hasEstimate: false,
+      hasOverlap: false,
+      progress: 0,
+      doneCount: 0,
+      _pcm: null,
+      _segs: null
+    };
+  }
+
+  /* 去重键：name + size + lastModified */
+  function addFiles(list, opts) {
+    opts = opts || {};
+    var arr = Array.prototype.slice.call(list || []);
+    var added = [], dups = 0, totalSize = 0;
+    arr.forEach(function (f) {
+      if (!f || !f.name) return;
+      if (opts.fromDir) {
+        var ex = extOf(f.name);
+        if (DECODABLE_EXT.indexOf(ex) < 0) return;   /* 目录选择：按扩展名过滤 */
+      }
+      var k = f.name + '|' + f.size + '|' + (f.lastModified || 0);
+      if (State.files.some(function (e) { return e.dedupeKey === k; })) {
+        dups++;
+        Log.add({ key: 'log.dup', vars: { name: f.name }, level: 'warn' });
+        return;
+      }
+      var e = newEntry(f, k);
+      State.files.push(e);
+      added.push(e);
+      totalSize += e.size;
+    });
+    if (added.length) {
+      Log.add({
+        parts: [
+          { key: 'log.loadedHead', vars: { n: added.length } },
+          { key: 'log.loadedTotal', vars: { size: function () { return I18N.fmtSize(totalSize); } } }
+        ]
+      });
+      emit('added', added);
+    }
+    UI.renderRows();
+    UI.syncButtons();
+    return { added: added.length, dups: dups };
+  }
+
+  function remove(id) {
+    var e = find(id);
+    if (!e) return;
+    e._pcm = null;
+    e._segs = null;
+    State.files = State.files.filter(function (x) { return x.id !== id; });
+    Log.add({ key: 'log.removed', vars: { name: e.name } });
+    UI.renderRows();
+    UI.syncButtons();
+    UI.refreshPreview(false);
+  }
+
+  /* ---- 单段：编码 WAV → 断言 → multipart → 重试（ApiClient 内部） ---- */
+  function runSegment(entry, i) {
+    var seg = entry._segs[i];
+    var s = entry.segments[i];
+    if (!seg) return Promise.resolve();
+    s.status = 'uploading';
+    if ((seg.end - seg.start) > CONFIG.HARD_MAX + 1e-3) {
+      var hugeDur = mkErr('too_large', 'slice', { msgKey: 'err.segmentHuge', msgVars: { bytes: 0 } });
+      s.status = 'failed';
+      s.error = hugeDur;
+      Log.add({ key: 'log.segFail', vars: { i: i + 1, why: function () { return I18N.errText(hugeDur); } }, level: 'err' });
+      UI.renderRows();
+      return Promise.reject(hugeDur);
+    }
+    var wav;
+    try {
+      wav = AudioEngine.encodeWav(seg.pcm);
+    } catch (e) {
+      s.status = 'failed';
+      s.error = mkErr('memory', 'slice', { msgKey: 'err.memory' });
+      Log.add({ key: 'log.segFail', vars: { i: i + 1, why: function () { return I18N.errText(s.error); } }, level: 'err' });
+      UI.renderRows();
+      return Promise.reject(s.error);
+    }
+    seg.release();
+    s.bytes = wav.length;
+    if (!AudioEngine.segmentBytesOk(wav)) {
+      var big = mkErr('too_large', 'slice', {
+        httpStatus: 413, msgKey: 'err.segmentHuge', msgVars: { bytes: wav.length }
+      });
+      s.status = 'failed';
+      s.error = big;
+      Log.add({ key: 'log.segBytes', vars: { i: i + 1, bytes: wav.length }, level: 'warn' });
+      Log.add({ key: 'log.segFail', vars: { i: i + 1, why: function () { return I18N.errText(big); } }, level: 'err' });
+      UI.renderRows();
+      return Promise.reject(big);
+    }
+    if (!State.verifyPromise) {
+      State.verifyPromise = AudioEngine.verifyWav(wav).then(function (ok) {
+        if (!ok) {
+          State.verifyPromise = null;          /* R13b: resolve(false) 也要重置 */
+          throw mkErr('wav', 'slice', { msgKey: 'err.decoding' });
+        }
+        return true;
+      }, function (e) {
+        State.verifyPromise = null;          /* 失败后允许后续重试再次自检 */
+        throw e;
+      });
+    }
+    var verify = State.verifyPromise;
+    var t0 = nowMs();
+    return verify.then(function () {
+      return ApiClient.transcribe({
+        wav: wav,
+        filename: 'segment_' + pad3(i + 1) + '.wav',   /* 1-based；固定中性名，不带原文件名 */
+        endpoint: Config.get().baseUrl,
+        key: State.key,
+        signal: State.abort ? State.abort.signal : undefined,
+        onRetry: function (err, k, delay) {
+          Log.add({
+            key: 'log.segRetry',
+            vars: {
+              i: i + 1, k: k, delay: Math.round(delay / 1000),
+              why: function () { return I18N.errText(err); }
+            },
+            level: 'warn'
+          });
+        }
+      });
+    }).then(function (res) {
+      var ms = nowMs() - t0;
+      s.status = 'done';
+      s.text = res.text || '';
+      s.durationMs = res.durationMs;
+      s.requestId = res.requestId || '';
+      s.raw = res.raw || null;
+      s.ms = ms;
+      s.empty = !String(s.text).trim();
+      Log.add({
+        key: 'log.segDone',
+        vars: { i: i + 1, n: entry.segments.length, ms: Math.round(ms), rid: ApiClient.redact(s.requestId) }
+      });
+      if (s.empty) {
+        Log.add({
+          key: 'log.segEmpty',
+          vars: { i: i + 1, sec: function () { return Math.round(billedMs(s) / 1000); } },
+          level: 'warn'
+        });
+      }
+      settle(entry);
+      return res;
+    }, function (err) {
+      if (err && err.kind === 'aborted') {
+        s.status = 'canceled';
+      } else {
+        s.status = 'failed';
+        s.error = err || mkErr('unknown', 'upload', { msgKey: 'err.unknown' });
+        if (err && err.httpStatus === 413) {
+          Log.add({ key: 'log.segBytes', vars: { i: i + 1, bytes: s.bytes }, level: 'err' });
+        }
+        Log.add({
+          key: 'log.segFail',
+          vars: { i: i + 1, why: function () { return I18N.errText(s.error); } },
+          level: 'err'
+        });
+      }
+      settle(entry);
+      throw err;
+    });
+  }
+  function billedMs(s) {
+    if (s.durationMs != null) return Number(s.durationMs) || 0;
+    if (s.startS != null && s.endS != null) return Math.round((s.endS - s.startS) * 1000);
+    return 0;
+  }
+  function settle(entry) {
+    var done = 0, total = entry.segments.length;
+    entry.segments.forEach(function (x) { if (x.status === 'done' || x.status === 'failed' || x.status === 'canceled') done++; });
+    entry.doneCount = done;
+    entry.progress = total ? done / total : 0;
+    UI.renderRows();
+    emit('progress', entry);
+  }
+
+  /* ---- 单文件：analyze → decode → slice → 逐段 ---- */
+  function processFile(entry) {
+    var t0 = nowMs();
+    entry.status = 'analyzing';
+    entry.error = null;
+    entry.segments = [];
+    entry.doneCount = 0;
+    entry.progress = 0;
+    UI.renderRows();
+    return AudioEngine.analyze(entry.file).then(function (a) {
+      if (!a.decodable || a.error) {
+        throw a.error || mkErr('unsupported', 'analyze', { msgKey: 'err.unsupported', msgVars: { ext: entry.name } });
+      }
+      entry.duration = a.duration;
+      entry.status = 'decoding';
+      UI.renderRows();
+      return AudioEngine.decodeToMono16k(entry.file);
+    }).then(function (dec) {
+      var settings = Config.get();
+      var hard = (settings.silenceSlice === false);     /* 关闭静音切片 → preferred 硬切 */
+      var analysis = hard ? null : AudioEngine.analyzeSilence(dec.pcm);
+      var segs = AudioEngine.slice(dec.pcm, dec.duration, { hard: hard, analysis: analysis });
+      if (!segs.length) throw mkErr('decode', 'slice', { msgKey: 'err.decoding' });
+      entry._pcm = dec.pcm;
+      entry._segs = segs;
+      entry.segCount = segs.length;
+      entry.duration = dec.duration;
+      entry.segments = segs.map(function (sg, i) {
+        return {
+          index: i, status: 'pending', text: '', durationMs: null, requestId: '', raw: null,
+          error: null, bytes: 0, empty: false, overlapStart: !!sg.overlapStart,
+          overlapEnd: !!sg.overlapEnd, startS: sg.start, endS: sg.end
+        };
+      });
+      entry.status = 'running';
+      UI.renderRows();
+      if (dec.duration >= 3600) {
+        Log.add({
+          key: 'log.memoryWarn',
+          vars: {
+            /* 16 kHz mono Float32 = 64 kB/s（4 B/sample） */
+            mb: Math.round(dec.duration * CONFIG.SAMPLE_RATE * 4 / 1048576),
+            dur: function () { return I18N.fmtDur(dec.duration); }
+          },
+          level: 'warn'
+        });
+      }
+      Log.add({
+        key: 'log.analyze',
+        vars: { name: entry.name, dur: function () { return I18N.fmtDur(dec.duration); }, n: segs.length }
+      });
+      var p = ensurePool();
+      var tasks = segs.map(function (sg, i) {
+        return p.run(function () { return runSegment(entry, i).then(null, function () { return null; }); });
+      });
+      return Promise.all(tasks).then(function () {
+        entry.elapsedMs = nowMs() - t0;
+        finalize(entry);
+        segs.forEach(function (sg) { sg.release(); });
+        emit('file-done', entry);
+      });
+    }).then(null, function (err) {
+      entry.elapsedMs = nowMs() - t0;
+      entry.error = err || mkErr('unknown', 'analyze', { msgKey: 'err.unknown' });
+      if (entry._pcm) { entry._pcm = null; entry._segs = null; }
+      if (err && err.kind === 'aborted') {
+        entry.status = 'canceled';
+      } else if (err && err.kind === 'unsupported') {
+        entry.status = 'unsupported';
+        Log.add({ key: 'log.unsupported', vars: { name: entry.name }, level: 'warn' });
+      } else {
+        entry.status = 'failed';
+        Log.add({
+          key: 'log.error',
+          vars: { msg: function () { return I18N.errText(entry.error); } },
+          level: 'err'
+        });
+      }
+      finalize(entry);
+      emit('file-done', entry);
+    });
+  }
+
+  /* ---- 文件级汇总：状态 / 缺段 / 计费 / 正文 ---- */
+  function finalize(entry) {
+    var segs = entry.segments || [];
+    var texts = [], flags = [], missing = [], lastDone = -1;
+    var done = 0, failed = 0, canceled = 0, billed = 0, est = 0, overlap = false;
+    segs.forEach(function (s, i) {
+      if (s.overlapStart || s.overlapEnd) overlap = true;
+      if (s.status === 'done') {
+        done++;
+        if (texts.length) {
+          /* flags 是「边界数组」：长度 = 文本数-1，与 joinSegments 的 flags[i-1] 对齐；
+             中间缺段时不跨缺口去重 */
+          flags.push(lastDone === i - 1 ? !!s.overlapStart : false);
+        }
+        texts.push(s.text);
+        lastDone = i;
+        billed += Math.ceil((s.durationMs != null ? s.durationMs : ((s.endS - s.startS) * 1000)) / 1000);
+        if (s.durationMs == null) { est += (s.endS - s.startS); }
+      } else if (s.status === 'canceled' || s.status === 'pending') {
+        canceled++;
+      } else {
+        failed++;
+        missing.push(i + 1);
+      }
+    });
+    entry.missing = missing;
+    entry.billedSeconds = billed;
+    entry.hasEstimate = est > 0;
+    entry.hasOverlap = overlap;
+    entry.text = Render.joinSegments(texts, flags);
+    if (entry.status === 'analyzing' || entry.status === 'decoding' || entry.status === 'running' ||
+        entry.status === 'queued') {
+      if (done && !failed && canceled) entry.status = 'canceled';
+      else if (done && failed) entry.status = 'partial';
+      else if (done && !failed && !canceled) entry.status = 'success';
+      else if (failed) entry.status = 'failed';
+      else if (canceled) entry.status = 'canceled';
+    }
+    if (entry.status === 'success' && !entry.text && done) entry.emptyOnly = true;
+    /* 全部成功则释放主 PCM；有失败段则保留，供「只重跑失败段」使用 */
+    if (entry.status === 'success') {
+      if (entry._segs) entry._segs.forEach(function (sg) { try { sg.release(); } catch (e) {} });
+      entry._segs = null;
+      entry._pcm = null;
+    }
+    Log.add({
+      key: 'log.fileDone',
+      vars: {
+        name: entry.name,
+        status: function () { return T('status.' + (entry.status === 'partial' ? 'partial' : entry.status)); },
+        sec: function () { return (Math.max(0, entry.elapsedMs || 0) / 1000).toFixed(1); }
+      },
+      level: entry.status === 'success' ? 'info' : (entry.status === 'canceled' ? 'warn' : 'err')
+    });
+    UI.renderRows();
+  }
+
+  function start() {
+    if (State.running) return;
+    if (!State.files.length) {
+      UI.toast(T('toast.needFiles'));
+      return;
+    }
+    /* R4: 只跑 queued；canceled 通过行内「重试」续跑非 done 段，避免重复计费 */
+    var list = State.files.filter(function (e) { return e.status === 'queued'; });
+    if (!list.length) {
+      UI.toast(State.files.some(function (e) { return e.status === 'canceled'; }) ?
+        T('toast.useRetry') : T('toast.nothingToDo'));
+      return;
+    }
+    if (!State.key) {
+      UI.toast(T('toast.needKey'));
+      UI.focusKey();
+      return;
+    }
+    State.running = true;
+    State.verifyPromise = null;
+    State.abort = new AbortController();
+    list.forEach(function (e) {
+      e.status = 'queued';
+      e.doneCount = 0;
+      e.progress = 0;
+      e.segments = [];
+    });
+    UI.syncButtons();
+    UI.renderRows();
+    Log.add({ key: 'log.start', vars: { n: list.length, c: Config.get().concurrency } });
+    var jobs = list.map(function (e) {
+      return processFile(e).then(null, function () { return null; });
+    });
+    Promise.all(jobs).then(function () { finishBatch(); });
+  }
+
+  function finishBatch() {
+    State.running = false;
+    State.abort = null;
+    UI.syncButtons();
+    UI.renderRows();
+    UI.refreshPreview(true);
+    var st = stats();
+    Log.add({
+      key: 'log.summary',
+      vars: { n: st.segments, sec: st.billedSeconds, cost: function () { return I18N.fmtCost(st.cost); } }
+    });
+    emit('all-done', State.files);
+  }
+
+  function cancel() {
+    if (!State.running) return;
+    if (State.abort) { try { State.abort.abort(); } catch (e) {} }
+    var st = stats();
+    Log.add({ key: 'log.canceled', vars: { done: st.doneSegments, total: st.segments }, level: 'warn' });
+  }
+
+  /* 手动重试：只重跑失败/取消的段，成功段不重跑 */
+  function retry(id) {
+    var entry = find(id);
+    if (!entry || State.running) return;
+    if (!entry._segs || !entry.segments.length) {
+      State.running = true;
+      State.abort = new AbortController();     /* R4b: 重新解码阶段也必须可取消 */
+      State.verifyPromise = null;
+      UI.syncButtons();
+      processFile(entry).then(function () { finishBatch(); });
+      return;
+    }
+    var todo = [];
+    entry.segments.forEach(function (s, i) { if (s.status !== 'done') todo.push(i); });
+    if (!todo.length) return;
+    State.running = true;
+    State.abort = new AbortController();
+    State.verifyPromise = null;
+    todo.forEach(function (i) { entry.segments[i].status = 'pending'; entry.segments[i].error = null; });
+    entry.doneCount = entry.segments.length - todo.length;
+    entry.progress = entry.doneCount / entry.segments.length;
+    entry.status = 'running';
+    UI.syncButtons();
+    UI.renderRows();
+    Log.add({ key: 'log.retryFile', vars: { name: entry.name } });
+    var p = ensurePool();
+    var tasks = todo.map(function (i) {
+      return p.run(function () { return runSegment(entry, i).then(null, function () { return null; }); });
+    });
+    Promise.all(tasks).then(function () {
+      finalize(entry);
+      finishBatch();
+    });
+  }
+
+  function stats() {
+    var segs = 0, done = 0, billed = 0, cost = 0, est = false, overlap = false;
+    var price = Number(Config.get().unitPrice) || 0;
+    State.files.forEach(function (e) {
+      segs += (e.segments || []).length;
+      (e.segments || []).forEach(function (s) { if (s.status === 'done') done++; });
+      billed += e.billedSeconds || 0;
+      if (e.hasEstimate) est = true;
+      if (e.hasOverlap) overlap = true;
+    });
+    cost = billed * price / 3600;
+    return { segments: segs, doneSegments: done, billedSeconds: billed, cost: cost, hasEstimate: est, hasOverlap: overlap };
+  }
+
+  return {
+    addFiles: addFiles, start: start, cancel: cancel, retry: retry, remove: remove,
+    on: on, stats: stats, processFile: processFile, finalize: finalize,
+    _runSegment: runSegment
+  };
+})();
+
+/* ②e 界面：事件绑定 / 文件行渲染 / key 脱敏 / 设置 / 预览 / 日志重放 */
+var UI = (function () {
+  var el = {};
+  var toastTimer = null, revealTimer = null, dragDepth = 0;
+  var HELP_SECTIONS = [
+    ['help.howH', ['help.how1', 'help.how2', 'help.how3']],
+    ['help.fmtH', ['help.fmt1', 'help.fmt2']],
+    ['help.limitH', ['help.limit1', 'help.limit2']],
+    ['help.costH', ['help.cost1', 'help.cost2']],
+    ['help.privH', ['help.priv1', 'help.priv2', 'help.priv3']],
+    ['help.diffH', ['help.diff1', 'help.diff2']]
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function cell(text, cls) {
+    var td = document.createElement('td');
+    if (cls) td.className = cls;
+    if (text !== undefined && text !== null) td.textContent = text;
+    return td;
+  }
+  function maskText() {
+    return T('key.masked', { last4: State.key.slice(-4), len: State.key.length });
+  }
+  function hostOf(url) {
+    try { return new URL(url).host || 'api.deepseek.com'; } catch (e) { return 'api.deepseek.com'; }
+  }
+
+  /* ---------------- 初始化与绑定 ---------------- */
+  function init() {
+    Object.assign(el, {
+      btnLang: $('btnLang'), btnSettings: $('btnSettings'), btnHelp: $('btnHelp'),
+      privacyNote: $('privacyNote'),
+      keyInput: $('keyInput'), btnKeyConfirm: $('btnKeyConfirm'), keyMask: $('keyMask'),
+      btnKeyShow: $('btnKeyShow'), btnKeyChange: $('btnKeyChange'), keyStateTxt: $('keyStateTxt'),
+      keyDot: document.querySelector('#keyState .dot'),
+      settingsPanel: $('settingsPanel'), setBaseUrl: $('setBaseUrl'), setConcurrency: $('setConcurrency'),
+      setPrice: $('setPrice'), setSilence: $('setSilence'), setProtect: $('setProtect'),
+      setMeta: $('setMeta'), setBom: $('setBom'), btnSettingsClose: $('btnSettingsClose'),
+      persistNote: $('persistNote'),
+      dropZone: $('dropZone'), fileInput: $('fileInput'), dirInput: $('dirInput'),
+      btnPickFiles: $('btnPickFiles'), btnPickDir: $('btnPickDir'),
+      fileRows: $('fileRows'), langNote: $('langNote'), concNote: $('concNote'),
+      outputName: $('outputName'), btnStart: $('btnStart'), btnCancel: $('btnCancel'),
+      btnPreview: $('btnPreview'), btnSave: $('btnSave'), btnCopy: $('btnCopy'),
+      previewWrap: $('previewWrap'), previewBox: $('previewBox'),
+      logList: $('logList'), btnClearLog: $('btnClearLog'),
+      jsonDialog: $('jsonDialog'), jsonBody: $('jsonBody'), btnJsonClose: $('btnJsonClose'),
+      helpDialog: $('helpDialog'), helpBody: $('helpBody'), btnHelpClose: $('btnHelpClose'),
+      toast: $('toast')
+    });
+    bind();
+    syncSettings();
+    renderRows();
+    renderKey();
+    syncButtons();
+  }
+
+  function bind() {
+    el.btnKeyConfirm.addEventListener('click', confirmKey);
+    el.keyInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') confirmKey(); });
+    el.btnKeyChange.addEventListener('click', function () {
+      State.key = ''; ApiClient.setKey('');
+      el.keyInput.value = '';
+      el.keyInput.classList.remove('hidden');
+      el.btnKeyConfirm.classList.remove('hidden');
+      Log.add({ key: 'log.keyCleared' });
+      renderKey(); syncButtons();
+      el.keyInput.focus();
+    });
+    el.btnKeyShow.addEventListener('click', revealKey);
+
+    el.btnLang.addEventListener('click', function () {
+      var next = (I18N.getLang() === 'zh') ? 'en' : 'zh';
+      I18N.setLang(next);
+      Config.update({ uiLang: next });
+      Log.add({ key: 'log.lang', vars: { lang: next === 'en' ? 'English' : '中文' } });
+      toast(T('toast.lang'));
+    });
+    el.btnSettings.addEventListener('click', function () {
+      var hidden = el.settingsPanel.classList.toggle('hidden');
+      el.btnSettings.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+      if (!hidden) syncSettings();
+    });
+    el.btnSettingsClose.addEventListener('click', function () {
+      el.settingsPanel.classList.add('hidden');
+      el.btnSettings.setAttribute('aria-expanded', 'false');
+    });
+    ['setBaseUrl', 'setConcurrency', 'setPrice'].forEach(function (id) {
+      el[id].addEventListener('change', applySettings);
+    });
+    ['setSilence', 'setProtect', 'setMeta', 'setBom'].forEach(function (id) {
+      el[id].addEventListener('change', applySettings);
+    });
+
+    el.btnHelp.addEventListener('click', function () { renderHelp(); el.helpDialog.showModal(); });
+    el.btnHelpClose.addEventListener('click', function () { el.helpDialog.close(); });
+    el.btnJsonClose.addEventListener('click', function () { el.jsonDialog.close(); });
+
+    el.btnPickFiles.addEventListener('click', function () { el.fileInput.click(); });
+    el.btnPickDir.addEventListener('click', function () { el.dirInput.click(); });
+    el.fileInput.addEventListener('change', function () {
+      Queue.addFiles(el.fileInput.files, { fromDir: false });
+      el.fileInput.value = '';
+    });
+    el.dirInput.addEventListener('change', function () {
+      Queue.addFiles(el.dirInput.files, { fromDir: true });
+      el.dirInput.value = '';
+    });
+
+    el.dropZone.addEventListener('dragenter', function (e) {
+      e.preventDefault(); dragDepth++; el.dropZone.classList.add('hot');
+    });
+    el.dropZone.addEventListener('dragover', function (e) { e.preventDefault(); });
+    el.dropZone.addEventListener('dragleave', function () {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) el.dropZone.classList.remove('hot');
+    });
+    el.dropZone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dragDepth = 0;
+      el.dropZone.classList.remove('hot');
+      var dt = e.dataTransfer;
+      if (!dt) return;
+      var items = dt.items;
+      if (items && items.length && items[0].webkitGetAsEntry) {
+        var roots = [];
+        for (var i = 0; i < items.length; i++) {
+          var entry = items[i].webkitGetAsEntry && items[i].webkitGetAsEntry();
+          if (entry) roots.push(entry);
+        }
+        if (roots.length) {
+          var out = [];
+          roots.reduce(function (p, r) { return p.then(function () { return walkEntry(r, out); }); }, Promise.resolve())
+            .then(function () {
+              if (out.length) Queue.addFiles(out, { fromDir: true });
+              else Queue.addFiles(dt.files, { fromDir: false });
+            });
+          return;
+        }
+      }
+      Queue.addFiles(dt.files, { fromDir: false });
+    });
+
+    el.btnStart.addEventListener('click', function () { Queue.start(); });
+    el.btnCancel.addEventListener('click', function () { Queue.cancel(); toast(T('toast.canceled')); });
+    el.btnPreview.addEventListener('click', function () {
+      el.previewWrap.open = !el.previewWrap.open;
+      if (el.previewWrap.open) refreshPreview(false);
+    });
+    el.previewWrap.addEventListener('toggle', function () { if (el.previewWrap.open) refreshPreview(false); });
+    el.btnSave.addEventListener('click', onSave);
+    el.btnCopy.addEventListener('click', onCopy);
+    el.btnClearLog.addEventListener('click', function () { Log.clear(); });
+    el.outputName.addEventListener('input', function () { if (el.previewWrap.open) refreshPreview(false); });
+
+    I18N.onChange(function () {
+      I18N.applyStatic(document);
+      el.btnLang.textContent = T('lang.button');
+      el.btnLang.setAttribute('aria-label', T('lang.aria'));
+      document.title = T('app.docTitle');
+      renderPrivacy();
+      renderKey();
+      renderRows();
+      renderConc();
+      Log.renderAll();
+      if (el.helpDialog.open) renderHelp();
+      if (State.files.length) refreshPreview(false);
+      el.persistNote.textContent = Config.isPersistOk() ? T('settings.persistOk') : T('settings.persistFail');
+    });
+  }
+
+  function walkEntry(entry, out) {
+    if (!entry) return Promise.resolve(out);
+    if (entry.isFile) {
+      return new Promise(function (res) {
+        entry.file(function (f) { out.push(f); res(out); }, function () { res(out); });
+      });
+    }
+    if (entry.isDirectory) {
+      var reader = entry.createReader();
+      function readAll() {
+        return new Promise(function (res) {
+          var all = [];
+          function step() {
+            reader.readEntries(function (es) {
+              if (!es.length) return res(all);
+              all = all.concat(Array.prototype.slice.call(es));
+              step();
+            }, function () { res(all); });
+          }
+          step();
+        });
+      }
+      return readAll().then(function (entries) {
+        return entries.reduce(function (p, e2) { return p.then(function () { return walkEntry(e2, out); }); }, Promise.resolve(out));
+      });
+    }
+    return Promise.resolve(out);
+  }
+
+  /* ---------------- API Key ---------------- */
+  function confirmKey() {
+    var raw = el.keyInput.value || '';
+    var hadBearer = /^\s*Bearer\s+/i.test(raw);
+    var noBearer = raw.replace(/^\s*Bearer\s+/i, '');
+    var k = noBearer.replace(/[\s\u200B-\u200D\uFEFF\u00A0]/g, '');
+    if (!k) { el.keyInput.focus(); return; }
+    State.key = k;
+    ApiClient.setKey(k);
+    el.keyInput.value = '';
+    if (hadBearer) Log.add({ key: 'key.bearer', level: 'warn' });
+    else if (noBearer !== k) Log.add({ key: 'key.cleaned', level: 'warn' });
+    if (!/^[\x21-\x7E]+$/.test(k)) Log.add({ key: 'key.formatWarn', level: 'warn' });
+    Log.add({ key: 'log.keySet' });
+    renderKey();
+    syncButtons();
+  }
+  function renderKey() {
+    var has = !!State.key;
+    el.keyInput.classList.toggle('hidden', has);
+    el.btnKeyConfirm.classList.toggle('hidden', has);
+    el.keyMask.classList.toggle('hidden', !has);
+    el.btnKeyShow.classList.toggle('hidden', !has);
+    el.btnKeyChange.classList.toggle('hidden', !has);
+    if (has) {
+      if (el.keyMask.getAttribute('data-reveal') !== '1') el.keyMask.textContent = maskText();
+    } else {
+      el.keyMask.removeAttribute('data-reveal');
+      el.keyMask.textContent = '';
+    }
+    el.keyStateTxt.textContent = has ? T('key.ready') : T('key.unset');
+    if (el.keyDot) el.keyDot.classList.toggle('ok', has);
+  }
+  function revealKey() {
+    if (!State.key) return;
+    el.keyMask.setAttribute('data-reveal', '1');
+    el.keyMask.textContent = State.key;
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(function () {
+      el.keyMask.removeAttribute('data-reveal');
+      el.keyMask.textContent = maskText();
+    }, 3000);
+  }
+  function focusKey() { el.keyInput.focus(); }
+
+  /* ---------------- 设置 ---------------- */
+  function syncSettings() {
+    var s = Config.get();
+    el.setBaseUrl.value = s.baseUrl;
+    el.setConcurrency.value = s.concurrency;
+    el.setPrice.value = s.unitPrice;
+    el.setSilence.checked = !!s.silenceSlice;
+    el.setProtect.checked = !!s.protectFormat;
+    el.setMeta.checked = !!s.meta;
+    el.setBom.checked = !!s.bom;
+    el.persistNote.textContent = Config.isPersistOk() ? T('settings.persistOk') : T('settings.persistFail');
+    el.persistNote.style.color = Config.isPersistOk() ? '' : 'var(--warn)';
+    renderConc();
+    renderPrivacy();
+  }
+  function applySettings() {
+    var con = parseInt(el.setConcurrency.value, 10);
+    if (!isFinite(con)) con = CONFIG.DEFAULT_CONCURRENCY;
+    con = Math.max(1, Math.min(10, con));
+    var price = Number(el.setPrice.value);
+    if (!isFinite(price) || price < 0) price = CONFIG.DEFAULT_PRICE;
+    var url = String(el.setBaseUrl.value || '').trim() || CONFIG.DEFAULT_ENDPOINT;
+    Config.update({
+      baseUrl: url, concurrency: con, unitPrice: price,
+      silenceSlice: el.setSilence.checked, protectFormat: el.setProtect.checked,
+      meta: el.setMeta.checked, bom: el.setBom.checked
+    });
+    syncSettings();
+    Log.add({ key: 'log.settings' });
+  }
+  function renderConc() {
+    el.concNote.textContent = T('concNote', { n: Config.get().concurrency });
+  }
+  function renderPrivacy() {
+    el.privacyNote.textContent = T('privacy.note', { host: hostOf(Config.get().baseUrl) });
+  }
+
+  /* ---------------- 文件表 ---------------- */
+  function statusOf(e) {
+    switch (e.status) {
+      case 'queued': return { cls: '', txt: T('status.queued') };
+      case 'analyzing':
+      case 'decoding': return { cls: 'run', txt: T('status.analyzing') };
+      case 'running': return { cls: 'run', txt: T('status.running', { pct: Math.round((e.progress || 0) * 100) }) };
+      case 'success':
+        return {
+          cls: 'ok',
+          txt: e.elapsedMs != null ? T('status.successTime', { sec: (e.elapsedMs / 1000).toFixed(1) }) : T('status.success')
+        };
+      case 'partial':
+        return {
+          cls: 'warn',
+          txt: (e.missing && e.missing.length) ?
+            T('status.partialWithMissing', { list: (e.missing || []).join(I18N.getLang() === 'en' ? ', ' : '、') }) :
+            T('status.partial')
+        };
+      case 'failed': return { cls: 'err', txt: T('status.failed') };
+      case 'unsupported': return { cls: 'err', txt: T('status.unsupported') };
+      case 'canceled': return { cls: 'warn', txt: T('status.canceled') };
+      default: return { cls: '', txt: e.status };
+    }
+  }
+  function renderRows() {
+    var tb = el.fileRows;
+    if (!tb) return;
+    tb.textContent = '';
+    if (!State.files.length) {
+      var tr0 = document.createElement('tr');
+      var td0 = cell(T('table.empty'), 'ptxt');
+      td0.colSpan = 7;
+      tr0.appendChild(td0);
+      tb.appendChild(tr0);
+      return;
+    }
+    State.files.forEach(function (e, idx) {
+      var tr = document.createElement('tr');
+      tr.setAttribute('data-id', e.id);
+      tr.appendChild(cell(String(idx + 1), 'num'));
+
+      var nameTd = cell(e.name, 'fname');
+      nameTd.title = e.name;
+      tr.appendChild(nameTd);
+
+      tr.appendChild(cell(I18N.fmtSize(e.size)));
+      tr.appendChild(cell(e.duration ? I18N.fmtClock(e.duration) : '—'));
+
+      var proc = e.segCount ? T('proc.conv', { n: e.segCount }) :
+        ((e.status === 'analyzing' || e.status === 'decoding' || e.status === 'running') ? T('proc.analyzing') : T('proc.none'));
+      tr.appendChild(cell(proc, 'ptxt'));
+
+      var stTd = document.createElement('td');
+      var info = statusOf(e);
+      var badge = document.createElement('span');
+      badge.className = 'badge ' + info.cls;
+      badge.textContent = info.txt;
+      if (e.error) badge.title = I18N.errText(e.error);
+      stTd.appendChild(badge);
+      if (e.emptyOnly) {
+        var note = document.createElement('div');
+        note.className = 'ptxt';
+        note.textContent = T('row.empty');
+        stTd.appendChild(note);
+      }
+      if (e.status === 'running' || e.status === 'analyzing' || e.status === 'decoding') {
+        var bar = document.createElement('div');
+        bar.className = 'pbar';
+        var fill = document.createElement('i');
+        fill.style.width = Math.round((e.progress || 0) * 100) + '%';
+        bar.appendChild(fill);
+        stTd.appendChild(bar);
+        var ptxt = document.createElement('div');
+        ptxt.className = 'ptxt';
+        ptxt.textContent = (e.doneCount || 0) + '/' + (e.segments.length || e.segCount || 0);
+        stTd.appendChild(ptxt);
+      }
+      tr.appendChild(stTd);
+
+      var acts = document.createElement('td');
+      acts.className = 'acts';
+      var canRetry = !State.running && (e.status === 'partial' || e.status === 'failed' || e.status === 'canceled');
+      if (canRetry) {
+        acts.appendChild(mkBtn(T('act.retry'), T('act.retry'), function () { Queue.retry(e.id); }));
+      }
+      if (e.segments && e.segments.some(function (s) { return s.raw; })) {
+        acts.appendChild(mkBtn(T('act.json'), T('act.json'), function () { showJson(e); }));
+      }
+      var rmBtn = mkBtn(T('act.remove'), T('act.remove'), function () { Queue.remove(e.id); });
+      if (State.running) { rmBtn.disabled = true; rmBtn.title = T('act.removeBusy'); }
+      acts.appendChild(rmBtn);
+      tr.appendChild(acts);
+
+      tb.appendChild(tr);
+    });
+  }
+  function mkBtn(label, title, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'icon';
+    b.textContent = label;
+    b.title = title;
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function showJson(entry) {
+    var data = (entry.segments || []).map(function (s, i) {
+      return {
+        segment: i + 1, status: s.status, bytes: s.bytes,
+        duration_ms: s.durationMs, request_id: s.requestId || '', response: s.raw
+      };
+    });
+    var txt;
+    try { txt = JSON.stringify(data, null, 2); } catch (e) { txt = String(data); }
+    el.jsonBody.value = ApiClient.redact(txt, false);   /* request_id 允许在弹层展示 */
+    el.jsonDialog.showModal();
+  }
+
+  /* ---------------- 底部 ---------------- */
+  function syncButtons() {
+    if (!el.btnStart) return;
+    var hasRetryable = State.files.some(function (e) {
+      return e.status === 'queued' || e.status === 'canceled';
+    });
+    el.btnStart.disabled = !State.key || State.running || !hasRetryable;
+    el.btnCancel.disabled = !State.running;
+    el.btnSave.disabled = !State.files.length;
+    el.btnCopy.disabled = !State.files.length;
+  }
+
+  function currentExport() {
+    var s = Config.get();
+    var results = State.files.map(function (e) {
+      return {
+        name: e.name, sizeBytes: e.size, duration: e.duration, segCount: e.segCount,
+        status: e.status, error: e.error, elapsedMs: e.elapsedMs, text: e.text, missing: e.missing
+      };
+    });
+    var st = Queue.stats();
+    var totalDur = State.files.reduce(function (a, e) { return a + (Number(e.duration) || 0); }, 0);
+    var okCount = State.files.filter(function (e) { return e.status === 'success'; }).length;
+    var badCount = State.files.filter(function (e) {
+      return e.status === 'failed' || e.status === 'unsupported' || e.status === 'partial' ||
+        e.status === 'canceled';
+    }).length;
+    var meta = {
+      when: Date.now(), unitPrice: s.unitPrice, meta: s.meta, bom: s.bom, protect: s.protectFormat,
+      totalDuration: totalDur, cost: st.cost, okCount: okCount, badCount: badCount,
+      hasEstimate: st.hasEstimate, hasOverlap: st.hasOverlap
+    };
+    return {
+      text: Render.buildMarkdown(results, meta),
+      name: Render.pickName(State.files, el.outputName.value)
+    };
+  }
+  function refreshPreview(open) {
+    if (!State.files.length) { el.previewBox.value = ''; return; }
+    el.previewBox.value = currentExport().text;
+    if (open) el.previewWrap.open = true;
+  }
+  function onSave() {
+    if (!State.files.length) { toast(T('toast.noPreview')); return; }
+    var out = currentExport();              /* 点击前同步拼装完毕 */
+    el.previewBox.value = out.text;
+    Export.saveMarkdown(out.text, out.name).then(function (r) {
+      if (r.mode === 'cancel') {
+        toast(T('toast.exportCancel'));
+        return;
+      }
+      if (r.mode === 'error') {
+        toast(T('toast.saveError'));
+        Log.add({ key: 'log.error', vars: { msg: function () { return T('toast.saveError'); } }, level: 'err' });
+        return;
+      }
+      if (r.mode === 'download') toast(T('toast.exportFallback'));
+      else toast(T('toast.exportOk', { name: r.name }));
+      Log.add({
+        key: 'log.exported',
+        vars: {
+          name: r.name,
+          mode: function () { return T(r.mode === 'download' ? 'export.download' : 'export.picker'); }
+        }
+      });
+    });
+  }
+  function onCopy() {
+    if (!State.files.length) { toast(T('toast.noPreview')); return; }
+    var out = currentExport();
+    el.previewBox.value = out.text;
+    Export.copyText(out.text).then(function (ok) {
+      toast(ok ? T('toast.copyOk') : T('toast.copyFail'));
+      Log.add({ key: ok ? 'log.copied' : 'log.copyFail', level: ok ? 'info' : 'warn' });
+    });
+  }
+
+  /* ---------------- 说明 / toast ---------------- */
+  function renderHelp() {
+    var box = el.helpBody;
+    box.textContent = '';
+    var p = document.createElement('p');
+    p.textContent = T('help.intro');
+    box.appendChild(p);
+    HELP_SECTIONS.forEach(function (sec) {
+      var h = document.createElement('h4');
+      h.textContent = T(sec[0]);
+      box.appendChild(h);
+      var ul = document.createElement('ul');
+      sec[1].forEach(function (k) {
+        var li = document.createElement('li');
+        li.textContent = T(k);
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
+  }
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 2600);
+  }
+
+  return {
+    init: init, renderRows: renderRows, syncButtons: syncButtons, toast: toast,
+    refreshPreview: refreshPreview, focusKey: focusKey, renderKey: renderKey,
+    currentExport: currentExport,
+    el: el
+  };
+})();
+
+/* ⑥ 内联测试桩：?mock=1 自动运行，覆盖 §11.2 16–36（21 项）；注入假 fetch，不发真实网络 */
+var Mock = (function () {
+  var pass = 0, fail = 0, tbody = null, summary = null;
+  var FAKE_KEY = 'FAKE_KEY_TEST_0000';
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt !== undefined) n.textContent = txt;
+    return n;
+  }
+  function buildPanel() {
+    var wrap = document.querySelector('header').nextElementSibling;
+    var panel = el('div');
+    panel.id = 'mockPanel';
+    panel.appendChild(el('h2', '', 'MOCK · ?mock=1 · §11.2 16–36'));
+    var table = el('table');
+    var thead = el('thead');
+    var htr = el('tr');
+    ['#', 'case', 'result', 'detail'].forEach(function (h) { htr.appendChild(el('th', '', h)); });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+    tbody = el('tbody');
+    tbody.id = 'mockRows';
+    table.appendChild(tbody);
+    panel.appendChild(table);
+    summary = el('div', '', 'MOCK pass=0 fail=0');
+    summary.id = 'mockSummary';
+    panel.appendChild(summary);
+    if (wrap && wrap.firstChild) wrap.insertBefore(panel, wrap.firstChild);
+    else document.body.insertBefore(panel, document.body.firstChild);
+  }
+  function updateSummary() {
+    if (summary) summary.textContent = 'MOCK pass=' + pass + ' fail=' + fail;
+  }
+  function begin(num, name) {
+    var tr = el('tr');
+    tr.setAttribute('data-case', String(num));
+    tr.appendChild(el('td', '', String(num)));
+    tr.appendChild(el('td', '', name));
+    var res = el('td', '', '…');
+    tr.appendChild(res);
+    var det = el('td', '', '');
+    tr.appendChild(det);
+    tbody.appendChild(tr);
+    return { tr: tr, res: res, det: det };
+  }
+  function end(row, ok, detail) {
+    row.tr.setAttribute('data-result', ok ? 'pass' : 'fail');
+    row.res.textContent = ok ? 'pass' : 'FAIL';
+    row.res.className = ok ? 'pass' : 'fail';
+    row.det.textContent = detail || '';
+    if (ok) pass++; else fail++;
+    updateSummary();
+    trScroll();
+  }
+  function trScroll() {
+    if (summary && summary.scrollIntoView) { /* 不主动滚动，避免干扰 */ }
+  }
+  function assert(cond, msg) {
+    if (!cond) throw new Error(msg || 'assertion failed');
+  }
+  function eq(a, b, msg) {
+    if (a !== b) throw new Error((msg || 'not equal') + ': ' + JSON.stringify(a) + ' !== ' + JSON.stringify(b));
+  }
+  function near(a, b, tol, msg) {
+    if (Math.abs(a - b) > (tol || 1e-6)) throw new Error((msg || 'not near') + ': ' + a + ' vs ' + b);
+  }
+  async function waitFor(fn, tries) {
+    for (var i = 0; i < (tries || 300); i++) {
+      if (fn()) return;
+      await new Promise(function (r) { setTimeout(r, 5); });
+    }
+    throw new Error('waitFor timeout');
+  }
+  async function runCase(num, name, fn) {
+    var row = begin(num, name);
+    var detail = '';
+    try {
+      detail = await fn();
+      end(row, true, detail || 'ok');
+    } catch (e) {
+      end(row, false, (e && e.message) || String(e));
+    }
+  }
+  function resp(status, body) {
+    var text = (typeof body === 'string') ? body : JSON.stringify(body);
+    return Promise.resolve({
+      ok: status >= 200 && status < 300,
+      status: status,
+      text: function () { return Promise.resolve(text); }
+    });
+  }
+  var sleeps = [];
+  function installFetch(fn) {
+    sleeps = [];
+    ApiClient.setRuntime({
+      fetch: fn,
+      sleep: function (ms) { sleeps.push(ms); return Promise.resolve(); }
+    });
+  }
+  function restore() { ApiClient.resetRuntime(); }
+  function makeWav(seconds) {
+    var n = Math.max(1, Math.round((seconds || 0.5) * CONFIG.SAMPLE_RATE));
+    var pcm = new Float32Array(n);
+    for (var i = 0; i < n; i++) pcm[i] = Math.sin(2 * Math.PI * 440 * i / CONFIG.SAMPLE_RATE) * 0.5;
+    return AudioEngine.encodeWav(pcm);
+  }
+  function wavHeaderBytes(seconds, sampleRate, channels) {
+    sampleRate = sampleRate || 16000;
+    channels = channels || 1;
+    var dataBytes = Math.round(seconds * sampleRate * channels * 2);
+    var buf = new ArrayBuffer(44);
+    var dv = new DataView(buf), u = new Uint8Array(buf);
+    function w(s, o) { for (var i = 0; i < s.length; i++) u[o + i] = s.charCodeAt(i); }
+    w('RIFF', 0); dv.setUint32(4, 36 + dataBytes, true); w('WAVE', 8);
+    w('fmt ', 12); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+    dv.setUint16(22, channels, true); dv.setUint32(24, sampleRate, true);
+    dv.setUint32(28, sampleRate * channels * 2, true); dv.setUint16(32, channels * 2, true);
+    dv.setUint16(34, 16, true); w('data', 36); dv.setUint32(40, dataBytes, true);
+    return buf;
+  }
+  function longWavFile(seconds) {
+    var ab = wavHeaderBytes(seconds, 16000, 1);
+    return { name: 'long.wav', size: 4096, lastModified: 1, arrayBuffer: function () { return Promise.resolve(ab); } };
+  }
+  function fakeSeg(pcm, start, end) {
+    return {
+      pcm: pcm, start: start, end: end, samples: pcm.length,
+      degraded: false, overlapStart: false, overlapEnd: false,
+      release: function () {}
+    };
+  }
+  /* 软切用的合成分析：每 30 s 有 10 s 静音谷（dB<thr 且游程达标），
+     不分配真实长 PCM（alignZero 遇到超短 pcm 会原样返回切点） */
+  function degradedAnalysis(duration) {
+    var an = syntheticAnalysis(duration);
+    for (var i = 0; i < an.db.length; i++) an.db[i] = -10;   /* 全部高于阈值 → 无合格谷 */
+    an.run = new Int32Array(an.run.length);
+    return an;
+  }
+  function syntheticAnalysis(duration) {
+    var sr = CONFIG.SAMPLE_RATE, hop = Math.round(CONFIG.HOP_MS * sr / 1000);
+    var frame = Math.round(CONFIG.FRAME_MS * sr / 1000);
+    var nFrames = Math.max(1, Math.floor((duration * sr - frame) / hop) + 1);
+    var db = new Float64Array(nFrames), run = new Int32Array(nFrames);
+    var thr = -25;
+    for (var f = 0; f < nFrames; f++) {
+      var t = f * hop / sr, phase = t % 30;
+      var silent = phase >= 10 && phase < 20;
+      db[f] = silent ? -35 : -10;
+      run[f] = silent ? ((f > 0 ? run[f - 1] : 0) + 1) : 0;
+    }
+    return {
+      db: db, run: run, thr: thr, minRun: Math.ceil(CONFIG.SILENCE_MS / CONFIG.HOP_MS),
+      frame: frame, hop: hop, sr: sr, pcm: new Float32Array(1)
+    };
+  }
+  /* ---------------- 用例 16–36 ---------------- */
+  async function run() {
+    buildPanel();
+    State.key = FAKE_KEY;
+    ApiClient.setKey(FAKE_KEY);
+    /* 16 正常响应 → 文本进 md，duration_ms 计费 */
+    await runCase(16, 'normal_response', async function () {
+      var calls = 0;
+      installFetch(function () {
+        calls++;
+        return resp(200, { request_id: 'req_normal_1', text: '上海今天天气怎么样？', duration_ms: 754000, extra_field: 'ignored' });
+      });
+      var wav = makeWav(0.5);
+      var r = await ApiClient.transcribe({ wav: wav, filename: 'segment_001.wav' });
+      eq(calls, 1, 'one request');
+      eq(r.text, '上海今天天气怎么样？', 'text');
+      eq(r.durationMs, 754000, 'duration_ms');
+      /* R5b: 计费走真实链路 Queue.finalize + Queue.stats + UI.currentExport */
+      State.files.length = 0;
+      var entry = {
+        id: 'm16', name: 'a.wav', size: 1024, duration: 754, segCount: 1, status: 'running',
+        segments: [{
+          index: 0, status: 'done', text: r.text, durationMs: r.durationMs, requestId: '', raw: null,
+          error: null, bytes: 0, empty: false, overlapStart: false, overlapEnd: false, startS: 0, endS: 754
+        }],
+        missing: [], billedSeconds: 0, hasEstimate: false, hasOverlap: false,
+        progress: 1, doneCount: 1, elapsedMs: 1200
+      };
+      State.files.push(entry);
+      Queue.finalize(entry);
+      eq(entry.billedSeconds, 754, 'billed 754 s');
+      eq(entry.status, 'success', 'file success');
+      var st = Queue.stats();
+      eq(st.billedSeconds, 754, 'stats billed');
+      near(st.cost, 754 * 0.39 / 3600, 1e-9, 'stats cost 0.08168');
+      var exp = UI.currentExport();
+      assert(exp.text.indexOf('上海今天天气怎么样？') >= 0, 'text in md');
+      assert(exp.text.indexOf('¥0.08') >= 0, 'md cost ¥0.08');
+      assert(exp.text.indexOf('12 分 34 秒') >= 0, 'md duration 12 分 34 秒');
+      State.files.length = 0;
+      return 'finalize 754s cost 0.0817 md ¥0.08';
+    });
+    /* 17 400/401/402/403 → 文案正确、不重试、请求数 1 */
+    await runCase(17, 'http_4xx_no_retry', async function () {
+      var out = [];
+      var sts = [400, 401, 402, 403];
+      for (var i = 0; i < sts.length; i++) {
+        var st = sts[i], n = 0;
+        installFetch(function () {
+          n++;
+          return resp(st, { error: { message: 'server says 429 whatever', type: 'x', code: 'y' } });
+        });
+        var got = null;
+        try {
+          await ApiClient.transcribe({ wav: makeWav(0.3), filename: 'segment_001.wav' });
+        } catch (e) { got = e; }
+        assert(got, st + ' should fail');
+        eq(got.httpStatus, st, 'httpStatus');
+        eq(got.msgKey, 'err.http' + st, 'msgKey');
+        eq(got.retriable, false, 'not retriable');
+        eq(n, 1, st + ' request count');
+        out.push(st);
+      }
+      return out.join('/') + ' 各 1 次请求';
+    });
+    /* 18 408 → 上传超时文案，不重试 */
+    await runCase(18, 'http_408_no_retry', async function () {
+      var n = 0;
+      installFetch(function () { n++; return resp(408, { error: { message: 'timeout' } }); });
+      var e = null;
+      try { await ApiClient.transcribe({ wav: makeWav(0.3), filename: 'segment_001.wav' }); }
+      catch (x) { e = x; }
+      assert(e && e.kind === 'upload_timeout', 'kind');
+      eq(e.msgKey, 'err.http408', 'msgKey');
+      eq(n, 1, 'no retry');
+      assert(I18N.errText(e).indexOf('上传') >= 0 || I18N.errText(e).toLowerCase().indexOf('upload') >= 0, 'text');
+      return '408 upload_timeout, 1 request';
+    });
+    /* 19 413 → 记录段字节数 + 单段超过 8 MiB，不重试 */
+    await runCase(19, 'http_413_bytes_logged', async function () {
+      var n = 0, wav = makeWav(0.5);
+      installFetch(function () { n++; return resp(413, { error: { message: 'too large' } }); });
+      var e = null;
+      try { await ApiClient.transcribe({ wav: wav, filename: 'segment_001.wav' }); }
+      catch (x) { e = x; }
+      assert(e && e.kind === 'too_large', 'kind');
+      eq(e.msgKey, 'err.http413', 'msgKey');
+      eq(e.msgVars.bytes, wav.length, 'bytes recorded');
+      assert(e.message.indexOf(String(wav.length) + ' B') >= 0, 'bytes in message');
+      assert(/8 MiB/.test(e.message), '8 MiB in message');
+      eq(n, 1, 'no retry');
+      var rr = ApiClient.redact('leak ' + FAKE_KEY + ' mask ****0000 request_id: abc-1');
+      assert(rr.indexOf(FAKE_KEY) < 0, 'plaintext key redacted');
+      assert(rr.indexOf('****0000') < 0, 'platform mask redacted');
+      assert(rr.indexOf('abc-1') >= 0, 'request_id kept for logs');
+      var rr2 = ApiClient.redact('request_id: abc-1', true);
+      assert(rr2.indexOf('[ID]') >= 0, 'request_id stripped on export');
+      return 'bytes=' + wav.length + ', redact ok';
+    });
+    /* 20 429 三次后可恢复；四次 → 限流失败 */
+    await runCase(20, 'http_429_backoff', async function () {
+      var n = 0;
+      installFetch(function () {
+        n++;
+        if (n <= 3) return resp(429, { error: { message: 'rate' } });
+        return resp(200, { request_id: 'r20', text: '恢复', duration_ms: 1000 });
+      });
+      var r = await ApiClient.transcribe({ wav: makeWav(0.2), filename: 'segment_001.wav' });
+      eq(n, 4, '3 retries then ok');
+      eq(r.text, '恢复', 'recovered');
+      assert(sleeps.length === 3, '3 backoff sleeps');
+      assert(sleeps[0] >= 800 && sleeps[0] <= 1200, '1s jitter: ' + sleeps[0]);
+      assert(sleeps[1] >= 1600 && sleeps[1] <= 2400, '2s jitter');
+      assert(sleeps[2] >= 3200 && sleeps[2] <= 4800, '4s jitter');
+      var n2 = 0;
+      installFetch(function () { n2++; return resp(429, { error: { message: 'rate' } }); });
+      var e = null;
+      try { await ApiClient.transcribe({ wav: makeWav(0.2), filename: 'segment_001.wav' }); }
+      catch (x) { e = x; }
+      assert(e && e.kind === 'rate_limit', 'rate limit exhausted');
+      eq(n2, 4, '4 attempts total');
+      return 'jitter=' + sleeps.join(',') + '; exhausted after 4';
+    });
+    /* 21 503/504 退避三次；504 耗尽文案为识别超时 */
+    await runCase(21, 'http_503_504_backoff', async function () {
+      var n = 0;
+      installFetch(function () { n++; return resp(503, { error: { message: 'busy' } }); });
+      var e = null;
+      try { await ApiClient.transcribe({ wav: makeWav(0.2), filename: 'segment_001.wav' }); }
+      catch (x) { e = x; }
+      assert(e && e.kind === 'busy', '503 kind');
+      eq(e.msgKey, 'err.http503', '503 msgKey');
+      eq(n, 4, '503 attempts');
+      var n2 = 0;
+      installFetch(function () { n2++; return resp(504, { error: { message: 'timeout' } }); });
+      var e2 = null;
+      try { await ApiClient.transcribe({ wav: makeWav(0.2), filename: 'segment_001.wav' }); }
+      catch (x) { e2 = x; }
+      assert(e2 && e2.kind === 'timeout', '504 kind');
+      eq(e2.msgKey, 'err.http504', '504 msgKey');
+      assert(I18N.errText(e2).indexOf('识别超时') >= 0, '504 text');
+      eq(n2, 4, '504 attempts');
+      /* R12: 响应体读取失败必须映射为可重试网络错误（而不是无 kind 冒泡） */
+      var n3 = 0;
+      installFetch(function () {
+        n3++;
+        return Promise.resolve({
+          ok: true, status: 200,
+          text: function () { return Promise.reject(new Error('body read failed')); }
+        });
+      });
+      var e3 = null;
+      try { await ApiClient.transcribe({ wav: makeWav(0.2), filename: 'segment_001.wav' }); }
+      catch (x) { e3 = x; }
+      assert(e3 && e3.kind === 'network' && e3.retriable === true, 'body read -> retriable network');
+      eq(n3, 4, 'body read retried 4 times');
+      return '503/504 each 4; body-read retried as network';
+    });
+    /* 22 空 text → 未识别到有效语音，计费累加，文件仍成功 */
+    await runCase(22, 'empty_text_paid_success', async function () {
+      installFetch(function () { return resp(200, { request_id: 'r22', text: '', duration_ms: 1000 }); });
+      var pcm = new Float32Array(CONFIG.SAMPLE_RATE);
+      var entry = {
+        id: 'm22', name: 'silence.wav', size: 100, segCount: 1, status: 'running',
+        segments: [{
+          index: 0, status: 'pending', text: '', durationMs: null, requestId: '', raw: null,
+          error: null, bytes: 0, empty: false, overlapStart: false, overlapEnd: false, startS: 0, endS: 1
+        }],
+        _segs: [fakeSeg(pcm, 0, 1)], _pcm: pcm, missing: [], billedSeconds: 0,
+        hasEstimate: false, hasOverlap: false, progress: 0, doneCount: 0, elapsedMs: 10
+      };
+      State.abort = new AbortController();
+      State.verifyPromise = Promise.resolve(true);
+      var res = await Queue._runSegment(entry, 0);
+      eq(res.text, '', 'empty text');
+      Queue.finalize(entry);
+      eq(entry.status, 'success', 'file still success');
+      eq(entry.billedSeconds, 1, 'billed 1s');
+      assert(entry.emptyOnly === true, 'emptyOnly flag');
+      assert(State.logs.some(function (l) { return l.key === 'log.segEmpty'; }), 'empty log');
+      /* R13b: verifyWav resolve(false) 也必须重置共享 promise */
+      var origVerify = AudioEngine.verifyWav;
+      AudioEngine.verifyWav = function () { return Promise.resolve(false); };
+      State.verifyPromise = null;
+      var vEntry = {
+        id: 'm22v', name: 'v.wav', size: 10, segCount: 1, status: 'running',
+        segments: [{
+          index: 0, status: 'pending', text: '', durationMs: null, requestId: '', raw: null,
+          error: null, bytes: 0, empty: false, overlapStart: false, overlapEnd: false, startS: 0, endS: 1
+        }],
+        _segs: [fakeSeg(new Float32Array(8000), 0, 1)], _pcm: null, missing: [],
+        billedSeconds: 0, hasEstimate: false, hasOverlap: false, progress: 0, doneCount: 0, elapsedMs: 1
+      };
+      var vErr = null;
+      try { await Queue._runSegment(vEntry, 0); } catch (x) { vErr = x; }
+      AudioEngine.verifyWav = origVerify;
+      assert(vErr && vErr.kind === 'wav', 'verify false rejects');
+      eq(State.verifyPromise, null, 'verifyPromise reset on resolve(false)');
+      State.verifyPromise = Promise.resolve(true);
+      State.abort = null;
+      return 'text empty / status success / billed 1s';
+    });
+    /* 23 取消保存（AbortError）→ 静默、内容保留 */
+    await runCase(23, 'save_abort_silent', async function () {
+      var preview = '# 语音转写记录\nkeep me';
+      UI.el.previewBox.value = preview;
+      var pickerCalledSync = false;
+      Export.setPicker(function () {
+        pickerCalledSync = true;
+        var e = new Error('user canceled');
+        e.name = 'AbortError';
+        return Promise.reject(e);
+      });
+      var pendingSave = Export.saveMarkdown(preview, 'a.md');
+      eq(pickerCalledSync, true, 'picker called synchronously before first await');
+      assert(pendingSave && typeof pendingSave.then === 'function', 'returns a promise');
+      var r = await pendingSave;
+      eq(r.ok, false, 'not ok');
+      eq(r.mode, 'cancel', 'cancel mode');
+      eq(UI.el.previewBox.value, preview, 'preview kept');
+      /* R11: 写入链失败（createWritable 拒绝）→ 降级下载，不是静默 unhandled */
+      Export.setPicker(function () {
+        return Promise.resolve({
+          createWritable: function () { return Promise.reject(new Error('disk full')); }
+        });
+      });
+      var r2 = await Export.saveMarkdown(preview, 'b.md');
+      eq(r2.ok, true, 'write failure still saves');
+      eq(r2.mode, 'download', 'write failure falls back to download');
+      Export.resetPicker();
+      return 'sync picker + AbortError + write-failure fallback';
+    });
+    /* 24 超门槛 → 拒绝（>500MB / >180min） */
+    await runCase(24, 'file_limits_rejected', async function () {
+      var net = 0;
+      installFetch(function () { net++; return resp(200, { text: 'x', duration_ms: 1 }); });
+      var big = await AudioEngine.analyze({
+        name: 'big.wav', size: CONFIG.MAX_FILE_SIZE + 1, lastModified: 2,
+        arrayBuffer: function () { return Promise.resolve(new ArrayBuffer(44)); }
+      });
+      assert(!big.decodable && big.error && big.error.kind === 'file_size', 'file size rejected');
+      eq(big.error.msgKey, 'err.fileSize', 'size msgKey');
+      var long = await AudioEngine.analyze(longWavFile(181 * 60));
+      assert(!long.decodable && long.error && long.error.kind === 'duration_limit', 'duration rejected');
+      eq(long.error.msgKey, 'err.durationLimit', 'duration msgKey');
+      eq(net, 0, 'zero network');
+      State.files.length = 0;
+      return '500MB + 180min rejected, 0 requests';
+    });
+    /* 25 关闭静音切片 → 硬切段数与 §4.2 完全一致 */
+    await runCase(25, 'hard_cut_expected_segments', async function () {
+      var cases = [
+        [3, [3]], [110, [110]], [118, [118]], [119, [60, 59]],
+        [170, [85, 85]], [200, [100, 100]],
+        [720, [110, 110, 110, 110, 110, 85, 85]],
+        [2882, [110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 66, 66]]
+      ];
+      var summary = [];
+      for (var i = 0; i < cases.length; i++) {
+        var dur = cases[i][0], want = cases[i][1];
+        var cuts = AudioEngine.computeCuts(dur, { hard: true });
+        eq(cuts.length, want.length, dur + 's count');
+        for (var j = 0; j < want.length; j++) near(cuts[j].end - cuts[j].start, want[j], 1e-6, dur + 's seg ' + j);
+        near(cuts[cuts.length - 1].end, dur, 1e-6, dur + 's sum');
+        summary.push(cuts.length);
+      }
+      eq(summary.join('/'), '1/1/1/2/2/2/7/27', 'segment counts');
+      /* P3-1 边界：118<d<119 首段允许低于 60，但两侧都 >=59、窗口非空 */
+      [[118.5, [59.25, 59.25]], [118.999, [59.4995, 59.4995]], [120, [60, 60]],
+        [236, [118, 118]], [237, [110, 63.5, 63.5]]].forEach(function (bc) {
+        var cs = AudioEngine.computeCuts(bc[0], { hard: true });
+        eq(cs.length, bc[1].length, bc[0] + ' boundary count');
+        cs.forEach(function (c, k) {
+          near(c.end - c.start, bc[1][k], 1e-3, bc[0] + ' boundary len ' + k);
+          assert(c.end - c.start >= 59 - 1e-6 && c.end - c.start <= 118 + 1e-6, bc[0] + ' boundary range');
+        });
+        near(cs[cs.length - 1].end, bc[0], 1e-6, bc[0] + ' boundary sum');
+      });
+      /* 短 PCM 实际切片（119 s 可负担：1.9M 样本） */
+      var dur = 119, n = dur * CONFIG.SAMPLE_RATE;
+      var pcm = new Float32Array(n);
+      for (var k = 0; k < n; k++) pcm[k] = Math.sin(2 * Math.PI * 220 * k / CONFIG.SAMPLE_RATE) * 0.4;
+      var segs = AudioEngine.slice(pcm, dur, { hard: true });
+      eq(segs.length, 2, 'real slice count');
+      near(segs[0].end - segs[0].start, 60, 1e-3, 'real seg0');
+      near(segs[1].end - segs[1].start, 59, 1e-3, 'real seg1');
+      near(segs[0].samples + segs[1].samples, n, 2, 'real sum samples');
+      var sp = segs[0].pcm;
+      assert(Math.abs(sp[0]) < 0.02 && Math.abs(sp[sp.length - 1]) < 0.02, '5ms fade at both ends');
+      var w0 = AudioEngine.encodeWav(sp);
+      assert(w0.length <= CONFIG.MAX_SEG_WAV_BYTES, 'wav bytes budget');
+      segs[0].release();
+      /* 软切（默认 silenceSlice:true）也必须满足窗口规则：用 250/300/720/2882 对比硬切 */
+      var softDurs = [119, 250, 300, 720, 2882], softSummary = [];
+      softDurs.forEach(function (d) {
+        var hardCuts = AudioEngine.computeCuts(d, { hard: true });
+        var softCuts = AudioEngine.computeCuts(d, { hard: false, analysis: syntheticAnalysis(d) });
+        assert(Math.abs(softCuts.length - hardCuts.length) <= 1,
+          d + 's soft/hard count diff <=1: ' + softCuts.length + ' vs ' + hardCuts.length);
+        var sum = 0;
+        softCuts.forEach(function (c) {
+          var len = c.end - c.start;
+          sum += len;
+          assert(len >= 59 - 1e-6, d + 's soft min segment >=59: ' + len);
+          assert(len <= CONFIG.HARD_MAX + 1e-6, d + 's soft max <=118: ' + len);
+        });
+        near(sum, d, 1e-6, d + 's soft sum');
+        near(softCuts[softCuts.length - 1].end, d, 1e-6, d + 's soft end');
+        assert(softCuts.slice(1).some(function (c) {
+          return Math.abs((c.end - c.start) - 118) > 0.5;
+        }), d + 's soft second+ cut not always 118');
+        softSummary.push(d + '=' + softCuts.map(function (c) { return Math.round(c.end - c.start); }).join('+'));
+      });
+      return 'hard 1/1/1/2/2/2/7/27; soft ' + softSummary.join('; ');
+    });
+    /* 26 均衡收尾 → 170=85+85、200=100+100，无 <60 s 碎段 */
+    await runCase(26, 'balanced_tail_no_fragment', async function () {
+      var c170 = AudioEngine.computeCuts(170, { hard: true });
+      var c200 = AudioEngine.computeCuts(200, { hard: true });
+      eq(c170.length, 2, '170 count');
+      near(c170[0].end - c170[0].start, 85, 1e-9, '170 a');
+      near(c170[1].end - c170[1].start, 85, 1e-9, '170 b');
+      eq(c200.length, 2, '200 count');
+      near(c200[0].end - c200[0].start, 100, 1e-9, '200 a');
+      near(c200[1].end - c200[1].start, 100, 1e-9, '200 b');
+      [c170, c200].forEach(function (cs) {
+        cs.forEach(function (c) { assert(c.end - c.start >= CONFIG.SEG_MIN - 1e-9, 'no fragment'); });
+      });
+      /* 软切尾部均衡：段数不变、无 <59 s 碎段、∑=duration */
+      var softOut = [];
+      [170, 200].forEach(function (d) {
+        var hardCuts = AudioEngine.computeCuts(d, { hard: true });
+        var softCuts = AudioEngine.computeCuts(d, { hard: false, analysis: syntheticAnalysis(d) });
+        eq(softCuts.length, hardCuts.length, d + 's soft count');
+        var sum = 0;
+        softCuts.forEach(function (c) {
+          var len = c.end - c.start;
+          sum += len;
+          assert(len >= 59 - 1e-6, d + 's soft min >=59');
+        });
+        near(sum, d, 1e-6, d + 's soft sum');
+        softOut.push(d + '=' + softCuts.map(function (c) { return Math.round(c.end - c.start); }).join('+'));
+      });
+      /* 降级切点 + 118 s 上限：236 s 无静音 → 两段 118，重叠被对称收缩，不得留空隙 */
+      var d236 = 236;
+      var pcm236 = new Float32Array(d236 * CONFIG.SAMPLE_RATE);
+      var segs236 = AudioEngine.slice(pcm236, d236, { hard: false, analysis: degradedAnalysis(d236) });
+      eq(segs236.length, 2, '236s degraded count');
+      segs236.forEach(function (sg) {
+        assert(sg.end - sg.start <= CONFIG.HARD_MAX + 1e-6, '236s seg <=118');
+        assert(sg.degraded === true, '236s degraded flag');
+      });
+      near(segs236[0].start, 0, 1e-9, '236s first start=0');
+      near(segs236[1].end, d236, 1e-9, '236s last end=duration');
+      assert(segs236[1].start <= segs236[0].end + 1e-6, '236s no gap at degraded cut');
+      /* R1b: 单侧重叠只裁被撑长的一侧 → 两段都恰好 118，边界相接 */
+      near(segs236[0].end, 118, 1e-6, '236s seg0 end 118');
+      near(segs236[1].start, 118, 1e-6, '236s seg1 start 118');
+      eq(segs236[0].overlapEnd, false, '236s seg0 overlapEnd=false');
+      eq(segs236[1].overlapStart, false, '236s seg1 overlapStart=false');
+      var e236 = {
+        id: 'm26', name: 'd236.wav', size: 10, duration: d236, segCount: 2, status: 'running',
+        segments: segs236.map(function (sg, i) {
+          return { index: i, status: 'done', text: 'x', durationMs: 118000, startS: sg.start, endS: sg.end,
+            overlapStart: sg.overlapStart, overlapEnd: sg.overlapEnd };
+        }),
+        missing: [], billedSeconds: 0, hasEstimate: false, hasOverlap: false,
+        progress: 1, doneCount: 2, elapsedMs: 10
+      };
+      Queue.finalize(e236);
+      eq(e236.hasOverlap, false, '236s hasOverlap=false');
+      State.files.length = 0; State.files.push(e236);
+      assert(UI.currentExport().text.indexOf('含重叠') < 0, '236s md no costOverlap');
+      State.files.length = 0;
+      pcm236 = null;
+      /* P3-1: 118.5 硬切 59.25+59.25；软切窗口 [59,59.5] 非空 */
+      var h1185 = AudioEngine.computeCuts(118.5, { hard: true });
+      eq(h1185.length, 2, '118.5 hard count');
+      near(h1185[0].end - h1185[0].start, 59.25, 1e-9, '118.5 a');
+      near(h1185[1].end - h1185[1].start, 59.25, 1e-9, '118.5 b');
+      var s1185 = AudioEngine.computeCuts(118.5, { hard: false, analysis: syntheticAnalysis(118.5) });
+      eq(s1185.length, 2, '118.5 soft count');
+      var sum1185 = 0;
+      s1185.forEach(function (c) {
+        var len = c.end - c.start;
+        sum1185 += len;
+        assert(len >= 59 - 1e-6 && len <= 118 + 1e-6, '118.5 soft range');
+      });
+      near(sum1185, 118.5, 1e-6, '118.5 soft sum');
+      return '85+85 / 100+100; soft ' + softOut.join('; ') + '; 236s=118/118 no gap';
+    });
+    /* 27 关闭元信息 + BOM → 仅标题与正文，BOM 生效 */
+    await runCase(27, 'meta_off_bom_on', async function () {
+      var md = Render.buildMarkdown([{
+        name: 'a.mp3', sizeBytes: 2048, duration: 10, segCount: 1, status: 'success',
+        text: '正文内容', missing: [], elapsedMs: 500
+      }], { when: Date.now(), unitPrice: 0.39, meta: false, bom: true, protect: true });
+      eq(md.charCodeAt(0), 0xFEFF, 'BOM first');
+      assert(md.charAt(1) === '#', 'title after BOM');
+      assert(md.indexOf('## 1. a.mp3') >= 0, 'heading');
+      assert(md.indexOf('正文内容') >= 0, 'body');
+      assert(md.indexOf('生成时间') < 0 && md.indexOf('Generated:') < 0, 'no metadata');
+      assert(md.indexOf('大小') < 0 && md.indexOf('Size:') < 0, 'no size line');
+      /* R2b: meta:false + partial/canceled 时说明与正文必须同时存在（中英各一次） */
+      var rp = { name: 'p.mp3', sizeBytes: 10, duration: 10, segCount: 2, status: 'partial', text: '正文A', missing: [2], elapsedMs: 10 };
+      var rc = { name: 'c.mp3', sizeBytes: 10, duration: 10, segCount: 2, status: 'canceled', text: '正文B', missing: [], elapsedMs: 10 };
+      var opt = { when: 1700000000000, unitPrice: 0.39, meta: false, bom: false, protect: true };
+      var zhP = Render.buildMarkdown([rp], opt), zhC = Render.buildMarkdown([rc], opt);
+      assert(zhP.indexOf('该文件不完整（缺失段 2）') >= 0 && zhP.indexOf('正文A') > zhP.indexOf('该文件不完整'), 'zh meta-off partial note then text');
+      assert(zhC.indexOf('该文件未完成：已取消') >= 0 && zhC.indexOf('正文B') > zhC.indexOf('该文件未完成'), 'zh meta-off canceled note then text');
+      I18N.setLang('en');
+      var enP, enC;
+      try {
+        enP = Render.buildMarkdown([rp], opt); enC = Render.buildMarkdown([rc], opt);
+        assert(enP.indexOf('This file is incomplete (missing segment(s) 2)') >= 0 && enP.indexOf('正文A') > enP.indexOf('This file is incomplete'), 'en meta-off partial note then text');
+        assert(enC.indexOf('This file did not finish: canceled') >= 0 && enC.indexOf('正文B') > enC.indexOf('This file did not finish'), 'en meta-off canceled note then text');
+      } finally {
+        I18N.setLang('zh');
+      }
+      return 'BOM + title/body + meta-off notes zh/en';
+    });
+    /* 28 同一文件重复添加 → 去重提示 */
+    await runCase(28, 'duplicate_file_ignored', async function () {
+      State.files.length = 0;
+      var f = { name: 'dup.wav', size: 10, lastModified: 12345 };
+      var a = Queue.addFiles([f]);
+      var b = Queue.addFiles([f]);
+      eq(a.added, 1, 'first added');
+      eq(b.added, 0, 'second ignored');
+      eq(b.dups, 1, 'dup counted');
+      assert(State.logs.some(function (l) { return l.key === 'log.dup'; }), 'dup log');
+      State.files.length = 0;
+      return 'added 1 / ignored 1';
+    });
+    /* 29 超长无换行正文 → 按句切分，每行 ≤200 字 */
+    await runCase(29, 'wrap_long_text', async function () {
+      var s = '这是一句用于测试断句的中文。'.repeat(40);
+      var lines = Render.wrapText(s, CONFIG.WRAP_WIDTH);
+      assert(lines.length > 1, 'wrapped');
+      lines.forEach(function (l) { assert(l.length <= CONFIG.WRAP_WIDTH, 'line len ' + l.length); });
+      eq(lines.join(''), s, 'content preserved');
+      var en = 'Hello world. This is a test! Is it fine? Yes; ok. '.repeat(30);
+      var el2 = Render.wrapText(en, CONFIG.WRAP_WIDTH);
+      el2.forEach(function (l) { assert(l.length <= CONFIG.WRAP_WIDTH, 'en line len'); });
+      eq(el2.join(''), en, 'en content preserved');
+      return 'lines=' + lines.length + ', max=' + Math.max.apply(null, lines.map(function (l) { return l.length; }));
+    });
+    /* 30 .amr / .wma → 提示不支持，零网络请求 */
+    await runCase(30, 'amr_wma_zero_network', async function () {
+      var net = 0;
+      installFetch(function () { net++; return resp(200, { text: 'x', duration_ms: 1 }); });
+      var a = await AudioEngine.analyze({ name: 'a.amr', size: 1000 });
+      var b = await AudioEngine.analyze({ name: 'b.wma', size: 1000 });
+      assert(!a.decodable && a.error.kind === 'unsupported', 'amr unsupported');
+      assert(!b.decodable && b.error.kind === 'unsupported', 'wma unsupported');
+      assert(I18N.errText(a.error).indexOf('AMR') >= 0 || I18N.errText(a.error).indexOf('amr') >= 0, 'hint');
+      State.files.length = 0;
+      Queue.addFiles([{ name: 'c.amr', size: 10, lastModified: 1 }]);
+      await Queue.processFile(State.files[0]);
+      eq(State.files[0].status, 'unsupported', 'queue status');
+      eq(net, 0, 'zero network');
+      State.files.length = 0;
+      return '.amr/.wma rejected, 0 requests';
+    });
+    /* 31 运行中切换语言 → 行状态/处理列/日志/预览/key 掩码即时切换，转写不中断 */
+    await runCase(31, 'language_switch_midrun', async function () {
+      I18N.setLang('zh');
+      /* R2/R5: 真实在飞请求 + 取消端到端 — 段 1 完成、段 2 挂着，取消后正文必须保留 */
+      var inflight = 0;
+      installFetch(function (endpoint, init) {
+        inflight++;
+        if (inflight === 1) return resp(200, { request_id: 'r31a', text: '第一段已识别', duration_ms: 1200 });
+        return new Promise(function (resolve, reject) {
+          var sig = init.signal;
+          function onAbort() { var e = new Error('aborted'); e.name = 'AbortError'; reject(e); }
+          if (sig && sig.aborted) return onAbort();
+          if (sig) sig.addEventListener('abort', onAbort);
+        });
+      });
+      State.key = FAKE_KEY; ApiClient.setKey(FAKE_KEY);
+      State.running = true;
+      State.abort = new AbortController();
+      State.verifyPromise = Promise.resolve(true);
+      var cEntry = {
+        id: 'm31c', name: 'cancel.wav', size: 100, segCount: 2, status: 'running',
+        segments: [
+          { index: 0, status: 'pending', text: '', durationMs: null, requestId: '', raw: null, error: null, bytes: 0, empty: false, overlapStart: false, overlapEnd: false, startS: 0, endS: 1 },
+          { index: 1, status: 'pending', text: '', durationMs: null, requestId: '', raw: null, error: null, bytes: 0, empty: false, overlapStart: false, overlapEnd: false, startS: 1, endS: 2 }
+        ],
+        _segs: [fakeSeg(new Float32Array(8000), 0, 1), fakeSeg(new Float32Array(8000), 1, 2)],
+        _pcm: null, missing: [], billedSeconds: 0, hasEstimate: false, hasOverlap: false,
+        progress: 0, doneCount: 0, elapsedMs: null
+      };
+      await Queue._runSegment(cEntry, 0);
+      var inFlightP = Queue._runSegment(cEntry, 1);
+      eq(State.running, true, 'batch running with a live request');
+      Queue.cancel();
+      await inFlightP.then(function () { return null; }, function () { return null; });
+      Queue.finalize(cEntry);
+      eq(cEntry.status, 'canceled', 'canceled file status');
+      eq(cEntry.text, '第一段已识别', 'finished segment text kept');
+      cEntry.duration = 2;
+      cEntry.elapsedMs = 5;
+      State.files.length = 0;
+      State.files.push(cEntry);
+      var exp = UI.currentExport();     /* R16: 由 currentExport 统计 canceled=失败 */
+      assert(exp.text.indexOf('第一段已识别') >= 0, 'canceled text exported');
+      assert(exp.text.indexOf('文件：1 个（成功 0 / 失败 1）') >= 0, 'canceled counted as failed');
+      State.files.length = 0;
+      State.running = false;
+      State.abort = null;
+      /* R4b: retry 的 !_segs 分支（重新 analyze/decode）也必须建 AbortController 且可取消 */
+      var origDecode = AudioEngine.decodeToMono16k;
+      var hung2 = 0;
+      installFetch(function (endpoint, init) {
+        hung2++;
+        return new Promise(function (resolve, reject) {
+          var sig = init.signal;
+          function onAbort() { var e = new Error('aborted'); e.name = 'AbortError'; reject(e); }
+          if (sig && sig.aborted) return onAbort();
+          if (sig) sig.addEventListener('abort', onAbort);
+        });
+      });
+      AudioEngine.decodeToMono16k = function () {
+        return Promise.resolve({ pcm: new Float32Array(2 * CONFIG.SAMPLE_RATE), duration: 2 });
+      };
+      State.files.length = 0;
+      State.key = FAKE_KEY; ApiClient.setKey(FAKE_KEY);
+      State.running = false;
+      var rEntry = {
+        id: 'm31r', name: 'retry.wav', size: 4096, lastModified: 7, dedupeKey: 'r',
+        file: { name: 'retry.wav', size: 4096, lastModified: 7, arrayBuffer: function () { return Promise.resolve(wavHeaderBytes(2)); } },
+        status: 'failed', duration: null, segCount: 0, segments: [], error: null, elapsedMs: null,
+        text: '', missing: [], billedSeconds: 0, hasEstimate: false, hasOverlap: false,
+        progress: 0, doneCount: 0, _pcm: null, _segs: null
+      };
+      State.files.push(rEntry);
+      try {
+        Queue.retry('m31r');
+        assert(State.abort !== null, 'R4b abort created in retry branch');
+        await waitFor(function () { return hung2 > 0; });
+        Queue.cancel();
+        await waitFor(function () { return State.running === false; });
+      } finally {
+        AudioEngine.decodeToMono16k = origDecode;
+      }
+      eq(rEntry.status, 'canceled', 'retry then cancel -> canceled');
+      eq(State.abort, null, 'abort cleared after finish');
+      State.files.length = 0;
+      State.running = true;
+      State.key = FAKE_KEY; ApiClient.setKey(FAKE_KEY);
+      State.files.push({
+        id: 'm31', name: '会议1.mp3', size: 1048576, duration: 754, segCount: 7,
+        segments: [{ status: 'done' }, { status: 'pending' }], status: 'running',
+        progress: 0.5, doneCount: 1, missing: [], error: null, elapsedMs: null,
+        text: '', billedSeconds: 0, hasEstimate: false, hasOverlap: false
+      });
+      Log.clear();
+      Log.add({ parts: [{ key: 'log.loadedHead', vars: { n: 2 } }, { key: 'log.loadedTotal', vars: { size: function () { return I18N.fmtSize(1048576); } } }] });
+      Log.add({ err: { kind: 'auth', httpStatus: 401, code: '', message: 'API Key 无效', retriable: false, stage: 'upload', msgKey: 'err.http401', msgVars: {} } });
+      UI.renderKey();
+      UI.renderRows();
+      assert(UI.el.fileRows.textContent.indexOf('进行中') >= 0, 'zh running');
+      assert(UI.el.logList.textContent.indexOf('已加载') >= 0, 'zh log');
+      assert(UI.el.keyMask.textContent.indexOf('已配置') >= 0, 'zh mask');
+      I18N.setLang('en');
+      eq(UI.el.btnLang.textContent, '中文', 'btnLang target');
+      eq(document.documentElement.lang, 'en', 'html lang');
+      assert(document.title.indexOf('Audio to Text') >= 0, 'title');
+      assert(UI.el.fileRows.textContent.indexOf('Running 50%') >= 0, 'en running: ' + UI.el.fileRows.textContent);
+      assert(UI.el.logList.textContent.indexOf('Loaded 2 files') >= 0, 'en log parts');
+      assert(UI.el.logList.textContent.indexOf('Invalid API Key') >= 0, 'en err replay');
+      assert(UI.el.keyMask.textContent.indexOf('Configured') >= 0, 'en mask');
+      UI.refreshPreview(false);
+      assert(UI.el.previewBox.value.indexOf('# Speech Transcript') >= 0, 'en preview');
+      eq(State.running, true, 'run not interrupted');
+      I18N.setLang('zh');
+      UI.refreshPreview(false);
+      assert(UI.el.previewBox.value.indexOf('# 语音转写记录') >= 0, 'zh preview back');
+      State.running = false;
+      State.files.length = 0;
+      State.key = FAKE_KEY;
+      Log.clear();
+      return 'cancel keeps text; retry-cancel ok; zh-en live';
+    });
+    /* 32 语言持久化 / localStorage 抛错兜底 */
+    await runCase(32, 'lang_persistence_fallback', async function () {
+      var data = {};
+      var fakeStore = {
+        getItem: function (k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+        setItem: function (k, v) { data[k] = String(v); },
+        removeItem: function (k) { delete data[k]; }
+      };
+      Config.setStorage(fakeStore);
+      Config.reload();
+      Config.update({ uiLang: 'en' });
+      assert(data[CONFIG.SETTINGS_KEY], 'written');
+      eq(JSON.parse(data[CONFIG.SETTINGS_KEY]).uiLang, 'en', 'persisted en');
+      /* 模拟刷新：重新从存储读 */
+      Config.reload();
+      eq(Config.get().uiLang, 'en', 'reload keeps en');
+      /* 清除存储 → 回中文 */
+      delete data[CONFIG.SETTINGS_KEY];
+      Config.reload();
+      eq(Config.get().uiLang, 'zh', 'cleared falls back zh');
+      /* localStorage 抛错 → 内存态，不崩 */
+      var throwing = {
+        getItem: function () { throw new Error('blocked'); },
+        setItem: function () { throw new Error('blocked'); },
+        removeItem: function () { throw new Error('blocked'); }
+      };
+      Config.setStorage(throwing);
+      Config.reload();
+      var after = Config.update({ uiLang: 'zh' });
+      eq(after && after.uiLang, 'zh', 'saveSettings returns settings object');
+      eq(Config.isPersistOk(), false, 'persist flagged');
+      eq(Config.get().uiLang, 'zh', 'memory fallback');
+      /* R7: storage() 返回 null（非抛错）也必须标记不可持久化 */
+      Config.setStorage(null);
+      Config.reload();
+      eq(Config.isPersistOk(), false, 'null storage flagged');
+      eq(Config.get().uiLang, 'zh', 'null storage defaults to zh');
+      Config.setStorage(fakeStore);
+      var back = Config.update({ uiLang: 'zh' });
+      eq(Config.isPersistOk(), true, 'restored writable');
+      eq(back.uiLang, 'zh', 'restored settings');
+      assert(Config.CONFIG === CONFIG, 'Config.CONFIG is the same object');
+      return 'persist / reload / clear / throw / null storage';
+    });
+    /* 33 英文导出：标题/字段/状态/分隔符 + 自动命名，正文不翻译 */
+    await runCase(33, 'english_export', async function () {
+      I18N.setLang('en');
+      var results = [
+        {
+          name: '会议1.mp3', sizeBytes: 6501171, duration: 754, segCount: 7, status: 'success',
+          text: '会议今天主要讨论三个方面的问题。', missing: [], elapsedMs: 38200
+        },
+        {
+          name: '投诉.amr', sizeBytes: 1887436, duration: null, segCount: 0, status: 'unsupported',
+          text: '', missing: [], elapsedMs: 20,
+          error: { kind: 'unsupported', httpStatus: 0, code: '', message: 'cannot decode', retriable: false, stage: 'analyze', msgKey: 'err.unsupported', msgVars: { ext: '.amr' } }
+        }
+      ];
+      var md = Render.buildMarkdown(results, {
+        when: 1700000000000, unitPrice: 0.39, meta: true, protect: true,
+        totalDuration: 754, cost: 0.08, okCount: 1, badCount: 1
+      });
+      assert(md.indexOf('# Speech Transcript') === 0, 'title');
+      assert(md.indexOf('- Generated: ') >= 0, 'Generated');
+      assert(md.indexOf('Endpoint: DeepSeek ASR (POST /v1/tools/asr) · Language: auto-detected') >= 0, 'endpoint');
+      assert(md.indexOf('Files: 2 (OK 1 · Failed 1)') >= 0, 'files line');
+      assert(md.indexOf('Total audio: 12 min 34 s · Est. cost: ~¥0.08 (¥0.39/hour, billing prevails)') >= 0, 'total/cost');
+      assert(md.indexOf('Status: Success · Elapsed: 38.2 s') >= 0, 'status elapsed');
+      assert(md.indexOf('Status: Failed —— ') >= 0, 'fail separator');
+      assert(md.indexOf('会议1.mp3') >= 0 && md.indexOf('会议今天主要讨论三个方面的问题。') >= 0, 'untranslated');
+      eq(Render.pickName([{ name: '周会.mp3' }], ''), '周会_transcript.md', 'single name');
+      assert(/^Transcript_\d{8}_\d{6}\.md$/.test(Render.pickName([{ name: 'a.mp3' }, { name: 'b.mp3' }], '')), 'multi name');
+      eq(Render.pickName([{ name: 'a.mp3' }], '我的 记录'), '我的 记录.md', 'custom kept');
+      /* R8: 1 segment（单数），不是 1 segments */
+      eq(TP('md.convertedSeg', 1, { n: 1 }), 'Converted to 16 kHz mono → 1 segment', 'singular key');
+      var md1 = Render.buildMarkdown([{
+        name: 'one.mp3', sizeBytes: 10, duration: 1, segCount: 1, status: 'success',
+        text: 'x', missing: [], elapsedMs: 10
+      }], {
+        when: 1700000000000, unitPrice: 0.39, meta: true, protect: true,
+        totalDuration: 1, cost: 0, okCount: 1, badCount: 0
+      });
+      assert(md1.indexOf('→ 1 segment') >= 0 && md1.indexOf('1 segments') < 0, 'md singular');
+      I18N.setLang('zh');
+      /* R9: 中文处理行必须含「切」 */
+      assert(TP('md.convertedSeg', 7, { n: 7 }).indexOf('切 7 段') >= 0, 'zh convertedSeg has 切');
+      return 'en template + singular + zh cut word';
+    });
+    /* 34 英文错误与限流判定：只依据 httpStatus */
+    await runCase(34, 'english_errors_status_based', async function () {
+      I18N.setLang('en');
+      var table = [
+        [401, 'err.http401', 'auth'], [402, 'err.http402', 'balance'],
+        [408, 'err.http408', 'upload_timeout'], [413, 'err.http413', 'too_large'],
+        [503, 'err.http503', 'busy'], [504, 'err.http504', 'timeout']
+      ];
+      for (var i = 0; i < table.length; i++) {
+        var st = table[i][0], key = table[i][1], wantKind = table[i][2], n = 0;
+        installFetch(function () {
+          n++;
+          /* 错误体故意写误导性 message（429/超时字样），判定仍须看 httpStatus */
+          return resp(st, { error: { message: '识别超时 429 too many requests', type: 'x', code: 'y' } });
+        });
+        var e = null;
+        try { await ApiClient.transcribe({ wav: makeWav(0.2), filename: 'segment_001.wav' }); }
+        catch (x) { e = x; }
+        assert(e, st + ' failed');
+        eq(e.httpStatus, st, st + ' status');
+        eq(e.msgKey, key, st + ' msgKey');
+        var want = I18N.t(key, e.msgVars || {});
+        var txt = I18N.errText(e);
+        /* 正确模板必须在最前（服务端误导性 message 只能作为 detail 附后） */
+        assert(txt.indexOf(want) === 0, st + ' correct template first: ' + txt);
+        eq(e.kind, wantKind, st + ' kind by status, not by misleading message');
+      }
+      var n429 = 0;
+      installFetch(function () { n429++; return resp(429, { error: { message: '识别超时 too many' } }); });
+      var e2 = null;
+      try { await ApiClient.transcribe({ wav: makeWav(0.2), filename: 'segment_001.wav' }); }
+      catch (x) { e2 = x; }
+      assert(e2 && e2.kind === 'rate_limit', '429 by status');
+      eq(n429, 4, '429 exhaust 4');
+      /* 429 用尽后在文件层面标记失败（判定仍只看 httpStatus） */
+      var entry = {
+        id: 'm34', name: 'x.wav', segCount: 1, status: 'running', segments: [{
+          index: 0, status: 'failed', text: '', durationMs: null, error: e2,
+          startS: 0, endS: 1, overlapStart: false, overlapEnd: false
+        }], missing: [], billedSeconds: 0, hasEstimate: false, hasOverlap: false
+      };
+      Queue.finalize(entry);
+      eq(entry.status, 'failed', 'file marked failed');
+      I18N.setLang('zh');
+      return '401/402/408/413/503/504 + 429 status-only';
+    });
+    /* 35 降级切点去重：公共子串 ≥6 字只出现一次；正常切点不去重 */
+    await runCase(35, 'degraded_cut_dedup', async function () {
+      var prev = '我们明天上午十点开会讨论方案';
+      var next = '上午十点开会讨论方案，请准时参加';
+      var j1 = Render.joinSegments([prev, next], [true]);
+      eq(j1, '我们明天上午十点开会讨论方案，请准时参加', 'deduped');
+      eq(j1.split('上午十点开会讨论方案').length - 1, 1, 'appears once');
+      var j2 = Render.joinSegments([prev, next], [false]);
+      eq(j2, prev + next, 'normal cut keeps both');
+      var short = Render.joinSegments(['abcdef', 'abcdef'], [true]);
+      eq(short, 'abcdef', '6 chars deduped');
+      var tiny = Render.commonOverlap('xxabcd', 'abcde');
+      eq(tiny, 0, '<6 not deduped');
+      /* finalize 级：flags 必须按「边界数组」对齐（长度=文本数-1） */
+      function seg(i, st, txt, os, oe) {
+        return { index: i, status: st, text: txt, durationMs: 1000, startS: i, endS: i + 1, overlapStart: os, overlapEnd: oe };
+      }
+      function mkEntry(ss) {
+        return { id: 'm35', name: 'd.wav', size: 10, segCount: ss.length, status: 'running',
+          segments: ss, missing: [], billedSeconds: 0, hasEstimate: false, hasOverlap: false,
+          progress: 0, doneCount: 0, elapsedMs: 10 };
+      }
+      var e2 = mkEntry([seg(0, 'done', '前文ABCXYZ', false, true), seg(1, 'done', 'ABCXYZ后文', true, false)]);
+      Queue.finalize(e2);
+      eq(e2.text, '前文ABCXYZ后文', 'finalize-level dedup');
+      eq(e2.hasOverlap, true, 'hasOverlap kept');
+      var e3 = mkEntry([seg(0, 'done', '前文ABCXYZ', false, true), seg(1, 'failed', '', false, false), seg(2, 'done', 'ABCXYZ后文', true, false)]);
+      Queue.finalize(e3);
+      eq(e3.text, '前文ABCXYZABCXYZ后文', 'no dedup across gap');
+      return 'finalize dedup + gap + joinSegments ok';
+    });
+    /* 36 multipart 形状：字段/file/type/filename/WAV 头 */
+    await runCase(36, 'multipart_shape', async function () {
+      var captured = null;
+      installFetch(function (endpoint, init) {
+        captured = { endpoint: endpoint, init: init };
+        return resp(200, { request_id: 'r36', text: 'ok', duration_ms: 500 });
+      });
+      var pcm = new Float32Array(8000);   /* 0.5 s */
+      var wav = AudioEngine.encodeWav(pcm);
+      await ApiClient.transcribe({ wav: wav, filename: 'segment_007.wav', endpoint: CONFIG.DEFAULT_ENDPOINT });
+      assert(captured, 'fetch called');
+      var init = captured.init;
+      eq(init.method, 'POST', 'method');
+      var hk = Object.keys(init.headers);
+      eq(hk.length, 1, 'only one header');
+      eq(hk[0], 'Authorization', 'header name');
+      assert(init.headers.Authorization.indexOf('Bearer ') === 0, 'bearer');
+      assert(!init.headers['Content-Type'] && !init.headers['content-type'], 'no manual content-type');
+      var fd = init.body;
+      assert(typeof FormData !== 'undefined' && fd instanceof FormData, 'FormData');
+      var keys = Array.from(fd.keys());
+      eq(keys.join(','), 'file', '唯一字段 file');
+      var file = fd.get('file');
+      assert(file && typeof file === 'object', 'file present');
+      eq(file.name, 'segment_007.wav', 'filename');
+      assert(/^segment_0\d\d\.wav$/.test(file.name), 'filename pattern');
+      eq(file.type, 'audio/wav', 'blob type');
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      eq(bytes.length, 44 + 8000 * 2, 'total bytes');
+      var dv = new DataView(bytes.buffer);
+      var s4 = function (o) { return String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]); };
+      eq(s4(0), 'RIFF', 'RIFF');
+      eq(s4(8), 'WAVE', 'WAVE');
+      eq(dv.getUint32(16, true), 16, 'fmt chunk size');
+      eq(dv.getUint16(20, true), 1, 'PCM');
+      eq(dv.getUint16(22, true), 1, 'mono');
+      eq(dv.getUint32(24, true), 16000, 'rate');
+      eq(dv.getUint32(28, true), 32000, 'ByteRate');
+      eq(dv.getUint16(32, true), 2, 'BlockAlign');
+      eq(dv.getUint16(34, true), 16, 'bits');
+      eq(dv.getUint32(40, true), bytes.length - 44, 'Subchunk2Size == data');
+      eq(dv.getUint32(4, true), 36 + dv.getUint32(40, true), 'ChunkSize');
+      /* 上传编号 1-based：队列第 0 段必须是 segment_001.wav */
+      var qName = null;
+      installFetch(function (endpoint, init) { qName = init.body.get('file').name; return resp(200, { text: 'ok', duration_ms: 500 }); });
+      State.verifyPromise = Promise.resolve(true);
+      var qEnt = {
+        id: 'm36q', name: 'q.wav', size: 10, segCount: 1, status: 'running',
+        segments: [{
+          index: 0, status: 'pending', text: '', durationMs: null, requestId: '', raw: null,
+          error: null, bytes: 0, empty: false, overlapStart: false, overlapEnd: false, startS: 0, endS: 0.5
+        }],
+        _segs: [fakeSeg(new Float32Array(8000), 0, 0.5)], missing: [], billedSeconds: 0,
+        hasEstimate: false, hasOverlap: false, progress: 0, doneCount: 0, elapsedMs: 1
+      };
+      await Queue._runSegment(qEnt, 0);
+      eq(qName, 'segment_001.wav', 'queue upload name is 1-based');
+      var sat = AudioEngine.encodeWav(new Float32Array([2, -2, 0]));
+      var sdv = new DataView(sat.buffer);
+      eq(sdv.getInt16(44, true), 32767, 'Int16 clamp high');
+      eq(sdv.getInt16(46, true), -32768, 'Int16 clamp low');
+      eq(sdv.getInt16(48, true), 0, 'Int16 zero');
+      return 'file field, 44B header, 1-based queue name; wire = local capture';
+    });
+    restore();
+    State.key = '';
+    ApiClient.setKey('');
+    updateSummary();
+  }
+  return { run: run };
+})();
+/* 启动：初始化 UI → 应用语言 → 就绪日志 →（可选）mock 自测 */
+function bootApp() {
+  UI.init();
+  var s = Config.get();
+  I18N.setLang(s.uiLang, true);   /* 首次强制应用（含 <html lang> / <title> / 静态节点） */
+  UI.syncButtons();
+  UI.renderKey();
+  Log.add({ key: 'log.ready' });
+  if (CONFIG.MOCK) {
+    try { Mock.run(); } catch (e) { /* mock 自身错误不阻塞页面 */ }
+  }
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootApp);
+} else {
+  bootApp();
+}
+</script>
+</body>
+</html>
