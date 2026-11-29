@@ -1631,27 +1631,57 @@ var Render = (function () {
     return out;
   }
 
-  /* ---- 超长单行断句：。！？； 与「. ! ? ; 后接空白」，每 200 字换行 ---- */
+  /* ---- 句读断点类型：0 无 / 1 中文标点（无条件断）/ 2 ASCII 标点（仅后接空白时断） ---- */
+  function isBreakAt(line, i) {
+    var ch = line.charAt(i);
+    if ('。！？；'.indexOf(ch) >= 0) return 1;
+    if ('.!?;'.indexOf(ch) >= 0) return /\s/.test(line.charAt(i + 1) || '') ? 2 : 0;
+    return 0;
+  }
+  /* ---- 折行：先判长（整行 ≤ width 原样不动），仅超长行按句切块后贪心装箱，不增删字符 ---- */
+  /* 空白归属：ASCII 标点断点后紧随的连续空白归前块；中文标点断点后的空白归后块 ---- */
   function wrapText(text, width) {
     width = width || CONFIG.WRAP_WIDTH;
     var raw = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
     var out = [];
     raw.split('\n').forEach(function (line) {
       if (!line) { out.push(''); return; }
+      if (line.length <= width) { out.push(line); return; }
+
+      var parts = [];
       var cur = '';
       for (var i = 0; i < line.length; i++) {
-        var ch = line.charAt(i);
-        cur += ch;
-        if ('。！？；'.indexOf(ch) >= 0) {
-          out.push(cur); cur = '';
-        } else if ('.!?;'.indexOf(ch) >= 0 && /\s/.test(line.charAt(i + 1) || '')) {
-          while (i + 1 < line.length && /\s/.test(line.charAt(i + 1))) { cur += line.charAt(++i); }
-          out.push(cur); cur = '';
-        } else if (cur.length >= width) {
-          out.push(cur); cur = '';
+        cur += line.charAt(i);
+        var kind = isBreakAt(line, i);
+        if (kind) {
+          /* 仅 ASCII 断点吞其后连续空白；中文断点直接封块，空白留给后块 */
+          if (kind === 2) {
+            while (i + 1 < line.length && /\s/.test(line.charAt(i + 1))) { cur += line.charAt(++i); }
+          }
+          parts.push(cur);
+          cur = '';
         }
       }
-      if (cur) out.push(cur);
+      if (cur) parts.push(cur);
+
+      var buf = '';
+      for (var j = 0; j < parts.length; j++) {
+        var p = parts[j];
+        while (p.length > width) {
+          if (buf) { out.push(buf); buf = ''; }
+          out.push(p.slice(0, width));
+          p = p.slice(width);
+        }
+        if (!p) continue;
+        /* buf && 防止 buf 为空时推入空行 */
+        if (buf && buf.length + p.length > width) {
+          out.push(buf);
+          buf = p;
+        } else {
+          buf += p;
+        }
+      }
+      if (buf) out.push(buf);
     });
     return out;
   }
@@ -3534,13 +3564,25 @@ var Mock = (function () {
       State.files.length = 0;
       return 'added 1 / ignored 1';
     });
-    /* 29 超长无换行正文 → 按句切分，每行 ≤200 字 */
+    /* 29 超长无换行正文 → 按句装箱；短文本不得被断行 */
     await runCase(29, 'wrap_long_text', async function () {
+      eq(Render.wrapText('这是第一句。这是第二句。', CONFIG.WRAP_WIDTH).length, 1, 'short zh stays single line');
+      var edge200 = '一'.repeat(199) + '。';
+      eq(edge200.length, CONFIG.WRAP_WIDTH, 'gate sample is 200 chars');
+      var w200 = Render.wrapText(edge200, CONFIG.WRAP_WIDTH);
+      eq(w200.length, 1, 'exact width stays one line');
+      eq(w200.join(''), edge200, 'exact width preserved');
+      var edge201 = '一'.repeat(200) + '。';
+      var w201 = Render.wrapText(edge201, CONFIG.WRAP_WIDTH);
+      eq(w201.length, 2, 'width+1 wraps into two lines');
+      eq(w201.join(''), edge201, 'width+1 preserved');
       var s = '这是一句用于测试断句的中文。'.repeat(40);
       var lines = Render.wrapText(s, CONFIG.WRAP_WIDTH);
       assert(lines.length > 1, 'wrapped');
+      assert(lines.length <= Math.ceil(s.length / CONFIG.WRAP_WIDTH), 'too many lines: ' + lines.length);
       lines.forEach(function (l) { assert(l.length <= CONFIG.WRAP_WIDTH, 'line len ' + l.length); });
       eq(lines.join(''), s, 'content preserved');
+      eq(Render.wrapText('Hello world. This is fine! Yes. ', CONFIG.WRAP_WIDTH).length, 1, 'short en stays single line');
       var en = 'Hello world. This is a test! Is it fine? Yes; ok. '.repeat(30);
       var el2 = Render.wrapText(en, CONFIG.WRAP_WIDTH);
       el2.forEach(function (l) { assert(l.length <= CONFIG.WRAP_WIDTH, 'en line len'); });
