@@ -1,0 +1,25 @@
+# 构建与测试中间产物（交付前必须删除）
+/build/
+/fixtures/
+/output/
+/raw/
+
+# 仅本地留存的文档与 agent 守则（有意不入库）
+/docs-local/
+/AGENTS.md
+
+# 本地密钥与环境变量（严禁入库）
+*.key
+.env
+.env.*
+secrets.*
+
+# 日志
+*.log
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
